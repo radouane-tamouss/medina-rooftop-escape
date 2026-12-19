@@ -1,3 +1,4 @@
+import {scenes,captured as capturedShot} from './nightLine.js'
 import {flick} from './flick.js'
 import {rollIn,skate,parkHeight,rails} from './skate.js'
 import {skateTerrace} from './world.js'
@@ -152,6 +153,7 @@ function filmLabel(){
 }
 filmLabel()
 function panel(title,voice,line,goal,button,action){
+ $('uncut').textContent='One take';$('uncut').onclick=()=>{chapter.close();launch(0,true,true)}
  unlock();keys={};acc=0
  $('uncut').hidden=chapterIndex<3||marathon||!(screening||film.i===0&&film.elapsed===0)
  $('actNo').textContent=marathon?'ONE TAKE    /    100 M':'The Last Reel   /   '+String(film.i+1).padStart(2,'0')+' of 03'
@@ -159,7 +161,6 @@ function panel(title,voice,line,goal,button,action){
  $('take').textContent=button;$('take').onclick=()=>{chapter.close();prev=performance.now();action();document.activeElement.blur()}
  if(!chapter.open)chapter.showModal()
 }
-$('uncut').onclick=()=>{chapter.close();launch(0,true,true)}
 function launch(i,brief=true,all=false){
  marathon=all
  free=true;drill=false;mode='end';start()
@@ -234,6 +235,29 @@ function dropPin(){
  marker={x:p.x,s:p.s,angle:p.angle,v:p.v}
  p.pinAt=p.t;toneStart()
 }
+let filming=false,cut=0
+const filmKey='medina-night-line-1'
+try{cut=clamp(Number(localStorage.getItem(filmKey))|0,0,3)}catch{}
+let golden=cut===3
+rider.gold(golden)
+function slate(){
+ const [title,voice,line,goal]=scenes[cut]
+ keys={};touch.clear();tap=false;trick='';acc=0
+ $('actNo').textContent='Night Line   /   '+(cut===3?'Credits':(cut+1)+' of 3')
+ $('actTitle').textContent=title;$('voice').textContent=voice
+ $('line').textContent=line;$('goal').textContent=goal
+ $('take').textContent=cut===3?'Replay':cut===0?'Start story':'Continue'
+ $('uncut').hidden=false;$('uncut').textContent='Free skate'
+ function resume(story){
+  chapter.close();filming=story
+  if(story&&cut===3)cut=0
+  marker=null;session(true)
+  document.activeElement.blur()
+ }
+ $('take').onclick=()=>resume(true)
+ $('uncut').onclick=()=>resume(false)
+ chapter.showModal()
+}
 let stick={}
 function session(reset=false){
  stick={}
@@ -243,6 +267,7 @@ function session(reset=false){
  skating=true;free=first=drill=false;race=null;keys={};mode='end'
  start()
  p=rollIn(marker);follow=p.angle;trick='';openingShot=reset?0:2.18
+ $('comboN').textContent=''
  $('hud').classList.add('skate6');$('threat').hidden=true
  $('hud').hidden=!!openingShot;$('fly6').hidden=!openingShot
  $('fly6').classList.toggle('move6',!!openingShot)
@@ -252,7 +277,7 @@ function session(reset=false){
  lastShadow=-1000
  if(!track&&ac)track=soundtrack(ac,master,noise)
 }
-$('skate6').onclick=()=>session()
+$('skate6').onclick=()=>{filming=false;session()}
 $('pin6').onclick=()=>{dropPin();breakMenu.close()}
 function wheels(k,d){
  let pad
@@ -270,6 +295,12 @@ function wheels(k,d){
  skate(p,{dir,brake,push,load,trick:boardTrick},d,a=>{
   if(a==='pop'){sound(161,.095,.32);sound(2160,.16,.17,true)}
   if(a==='landed'){
+   if(filming&&capturedShot(cut,p)){
+    cut++
+    if(cut===3){golden=true;rider.gold(true)}
+    try{if(!golden||cut===3)localStorage.setItem(filmKey,String(cut))}catch{}
+    toneStart();slate()
+   }
    sound(114,.16,.36);sound(1650,.18,.19,true)
    if(p.score>highScore){highScore=p.score;try{localStorage.setItem('medina-skate-best',highScore)}catch{}}
   }
@@ -289,7 +320,7 @@ function skateHud(){
  $('timer').textContent=p.score
  $('speed').textContent=Math.round(p.v*3.6)
  $('sector').textContent='Best  '+highScore
- $('split5').textContent=p.tricks.size+' / 10 tricks'
+ $('split5').textContent=filming&&cut<3?scenes[cut][4]+(cut===2?'  '+p.chain+'/3':''):p.tricks.size+' / 10 tricks'
  $('bar').style.width=p.tricks.size*10+'%'
  const active=p.t-p.last<2.6&&p.line.length&&!p.bail
  $('combo').hidden=!active
@@ -311,7 +342,12 @@ function skateCam(d){
  cam.position.set(mix(X,10,u),mix(height,14,u),mix(-S,26,u))
  cam.rotation.set(-.292-.42*u+.11*p.pitch-.105*air,-follow+.23*Number(third)+.32*u,steady?0:-p.carve*.047,'YXZ')
  cam.fov=(cam.aspect<1?82:third?60:75)+zoom*.65
- rider.pose(p,!third)
+ if(chapter.open){
+  const angle=p.angle+.6+.18*sin(clock*.46)
+  cam.position.set(p.x+sin(angle)*2.6,p.y+1.22,-p.s-cos(angle)*2.6)
+  cam.lookAt(p.x,p.y+(cam.aspect<1?.8:1.06),-p.s);cam.fov=cam.aspect<1?58:42
+ }
+ rider.pose(p,!third&&!chapter.open)
 }
 function chaseCamera(lift){
  const angle=yaw-back*PI,sa=sin(angle),ca=cos(angle)
@@ -542,6 +578,7 @@ addEventListener('keydown',e=>{
  }
  if(breakMenu.open){if((race||skating)&&e.code==='KeyR'&&!e.repeat)$('tryAgain').click();return}
  if(chapter.open||screening){
+  if(skating)return
   if(chapter.open&&e.code==='KeyR'&&!e.repeat){chapter.close();launch(marathon?0:film.i,false,marathon)}
   if(!chapter.open&&e.code==='Escape')endFilm()
   return
@@ -1005,7 +1042,7 @@ function loop(now){
   openingShot=tap||trick?0:Math.max(0,openingShot-d)
   $('fly6').style.setProperty('--cut',(openingShot-2.18)+'s')
   tap=false;trick='';acc=0
-  if(!openingShot){$('fly6').hidden=true;$('hud').hidden=false}
+  if(!openingShot){$('fly6').hidden=true;$('hud').hidden=false;slate()}
  }else if(mode==='capture'){
   if(grabScene.advance(d))finishRun()
   acc=0

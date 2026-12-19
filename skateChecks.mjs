@@ -74,3 +74,12 @@ const stopped=flat()
 for(let i=0;i<180;i++)skate(stopped,{brake:i<80},dt)
 assert.equal(stopped.v,0)
 console.log('Flick directions, coast, charged pop, late flip and braking passed')
+
+import {captured} from './nightLine.js'
+assert(captured(0,{lastTrick:'heel'}))
+assert(!captured(0,{lastTrick:'ollie'}))
+assert(captured(1,clean)===false) // Last move was the flip out.
+assert(captured(1,{lastTrick:'slide'}))
+assert(captured(2,{chain:3}))
+assert(!captured(2,{chain:2}))
+assert(!captured(3,{chain:5}))

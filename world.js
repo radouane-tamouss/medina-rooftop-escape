@@ -1204,6 +1204,7 @@ export function skateTerrace(sc,height,rails){
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   geo.computeVertexNormals()
   const floor=new T.Mesh(geo,mat('roof'));floor.receiveShadow=true;sc.add(floor)
+  // Expansion joints follow the concrete, including the curved banks.
   function stripe(x,s,X,S,w,color){
    const n=Math.max(1,Math.ceil(Math.hypot(x-X,s-S)*4))
    for(let i=0;i<n;i++){
@@ -1212,6 +1213,8 @@ export function skateTerrace(sc,height,rails){
     wire(from,height(from,a)+.014,a,to,height(to,b)+.014,b,w,color)
    }
   }
+  for(let x=-12;x<=12;x+=4)stripe(x,-30,x,30,.018,0x926e56)
+  for(let s=-28;s<=28;s+=4)stripe(-15,s,15,s,.018,0x926e56)
   for(const j of [-1,1]){
    for(let n=-3;n<=3;n++){
     const S=n*11,X=j*24
@@ -1230,6 +1233,15 @@ export function skateTerrace(sc,height,rails){
    box(0,3.11,35*j,40,1.37,.28,0xd98c63,'earth')
    band(0,3.41,34.85*j,40,.49,j===1?0:PI)
    minaret(j*15,0,j*49,17.7)
+   // Tile-framed horseshoe bays and cedar shutters above the end walls.
+   for(let n=-4;n<=4;n++){
+    const x=n*4
+    put(arch,x,3.55,j*36,1.8,1.25,1,0xffd8ae,'stucco',0,j>0?0:PI)
+    box(x,5.3,j*36.54,3.96,3.77,.28,n%2?0x135550:0x653629,'timber')
+    for(let k=-3;k<=3;k++)box(x+k*.35,5.23,j*36.35,.034,3.2,.12,0x402426,'timber')
+    box(x,7.49,j*36,4,.22,1.45,glaze[(n+4)%5],'ceramic')
+    if(n%2)vine(x,3.92,j*34.8,.6)
+   }
    for(let x=-10;x<=10;x++){
     const y=5.45+.042*x*x
     wire(2*x,y,28*j,2*x+2,5.45+.042*(x+1)**2,28*j,.028)

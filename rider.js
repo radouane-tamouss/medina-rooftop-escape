@@ -51,11 +51,41 @@ function leg(thigh,shin,ankle,target){
 export function makeRider(model){
  const root=new T.Group(),body=clone(model),board=deck(),b={},skins=new Set()
  root.add(body,board)
+ const dye={value:new T.Color(0x15a89b)}
+ function jacket(m){
+  m.customProgramCacheKey=()=>'medina-terrace-jacket'
+  m.onBeforeCompile=shader=>{
+   shader.uniforms.dye=dye
+   shader.vertexShader='varying vec3 cloth;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n cloth=position;')
+   shader.fragmentShader='uniform vec3 dye; varying vec3 cloth;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    vec3 q=cloth;
+    float fold=clamp(dot(diffuseColor.rgb,vec3(.55,1.3,.24))+.24,.22,1.);
+    float seam=q.y-.27*abs(q.x);
+    vec3 fabric=q.y<.11?vec3(.065,.077,.102):seam>.407?dye:vec3(.042,.063,.086);
+    if(abs(seam-.405)<.018||abs(seam-.34)<.005)fabric=vec3(.95,.79,.54);
+    vec2 uv=vec2(q.x,q.y-.51);
+    float crest=abs(uv.x)+abs(uv.y);
+    if(q.z<.04&&abs(crest-.071)<.012)fabric=vec3(1.,.83,.49);
+    float knit=.96+.04*sin(q.y*1300.)*sin(q.x*1150.);
+    diffuseColor.rgb=fabric*fold*knit*1.65;
+   `)
+  }
+ }
  body.traverse(o=>{
   if(o.isSkinnedMesh)skins.add(o.skeleton)
   if(o.isBone)b[o.name.replace('.','')]=o
-  if(o.material?.name==='Denim'){o.material=o.material.clone();o.material.color.setHex(0xffba71)}
+  if(o.material?.name==='Denim'){o.material=o.material.clone();jacket(o.material)}
  })
+ // Knit cap with a folded ribbed cuff, fitted in the head bone's space.
+ const cap=new T.Group()
+ b.head.add(cap);cap.position.set(0,.078,-.003)
+ const wool=new T.MeshStandardMaterial({color:0xed571d,roughness:.95})
+ const crown=new T.Mesh(new T.SphereGeometry(1,24,14,0,PI*2,0,PI*.53),wool)
+ crown.scale.set(.1,.118,.119);crown.castShadow=true;cap.add(crown)
+ const cuff=new T.Mesh(new T.CylinderGeometry(.101,.105,.047,32),wool)
+ cuff.scale.z=1.17;cuff.position.y=.013;cap.add(cuff)
+ const tag=new T.Mesh(new T.BoxGeometry(.038,.03,.006),new T.MeshStandardMaterial({color:0xffe3a4}))
+ tag.position.set(0,.014,-.121);cap.add(tag)
  const limbs=['L','R'].map((k,i)=>({
   j:i?-1:1,hip:b['upperleg01'+k],knee:b['lowerleg01'+k],foot:b['foot'+k],
   up:b['upperarm01'+k],lo:b['lowerarm01'+k],hand:b['wrist'+k]
@@ -95,5 +125,5 @@ export function makeRider(model){
   // Keep the skinned feet in sync with the rigid deck between shadow refreshes.
   for(const skin of skins)skin.update()
  }
- return {root,pose}
+ return {root,pose,gold:on=>dye.value.setHex(on?0xffab25:0x15a89b)}
 }

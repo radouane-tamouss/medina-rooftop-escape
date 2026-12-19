@@ -4,6 +4,8 @@ Open Medina.html in a WebGL 2 browser. The game runs offline. Open World lets yo
 
 ## Skate terrace
 
+Choose Night Line to film three shots with Salma and Younes, or Free skate for an unrestricted session. Land a flip, exit a rail and chain three tricks across the three chapters. Each chapter starts at the roll-in. Completion unlocks the gold jacket. Progress uses medina-night-line-1 and stays separate from The Last Reel.
+
 Ride the banks and aim for a rail as you descend. The board locks when you land in line with the rail. Brake on contact for a boardslide. Steer gently against the drift and pop off before you lose balance. Link moves within 3.35 seconds and vary tricks for more points. The session best uses medina-skate-best.
 
 Use A / D to carve, W to push and S to brake. Space pops an ollie. X and Z flip the deck, F does a pop shove-it, T a 360 flip, G a melon grab and B a body spin. M sets a return marker on the ground. R restarts there. On touch, drag on the left to steer, up to push and down to brake. Release to coast. On the right, tap for a quick ollie or pull down to crouch and flick up for a higher ollie. Flick up-left for a heelflip, up-right for a kickflip or sideways for a shove-it. Start diagonally down and finish diagonally up for a 360 flip. Hold still to pause. Use the same flicks with a mouse drag or a standard controller’s right stick. The left stick steers, A pushes and B brakes. On keyboard hold Shift to load a jump, then press Space or a trick key. Finish rotating before touching down on a rail or the ground.
