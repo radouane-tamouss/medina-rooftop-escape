@@ -1,3 +1,4 @@
+import {cross,onDeck,railAhead,lines as grindLines} from './crossover.js'
 import {scenes,captured as capturedShot} from './nightLine.js'
 import {flick} from './flick.js'
 import {rollIn,skate,parkHeight,rails} from './skate.js'
@@ -106,6 +107,11 @@ const fmt=t=>Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')
 const record=()=>$('best').textContent=(best?'Personal best   '+fmt(best)+'    /    ':'')+Math.round(finish)+' m   •   23 roofs   •   '+(mobile?'Auto sprint':'First person')
 function say(t,len=.65){hint=t;until=p.t+len}
 function event(a,v){
+ if(hybrid){
+  if(a==='step'&&onDeck(p)){sound(770,.12,.046,true);return}
+  if(a==='lock')sound(2100,.55,.14,true)
+  if(a==='mount'||a==='runOut')sound(260,.14,.23)
+ }
  if(!free){
   chain(p,a);grit.burst(p,a)
   if(names[a]){
@@ -218,9 +224,25 @@ function menu(t,u,desc,b){
  $('title').textContent=t;$('subtitle').textContent=u;$('story').textContent=desc;$('go').innerHTML=b+'<span>→</span>';record()
 }
 const boardKeys={KeyX:'flip',KeyZ:'heel',KeyF:'shove'}
+let hybrid=false,swap=false
+const railsGroup=new T.Group()
+sc.add(railsGroup)
+for(const l of grindLines){
+ const part=(w,h,d,y,s,color)=>{
+  const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color,metalness:.25,roughness:.31}))
+  m.position.set(l.x,y,-s);m.castShadow=true;railsGroup.add(m)
+ }
+ part(.12,.075,l.b-l.a,l.y-.038,(l.a+l.b)/2,0xffbb39)
+ for(const s of [l.a+.23,(l.a+l.b)/2,l.b-.23])part(.08,.26,.08,l.y-.19,s,0x144c4c)
+}
 let boardTrick='',skating=false,third=false,music=true,track=null,trick='',marker=null,highScore=0,openingShot=0,follow=0
 const plaza=new T.Scene(),rider=makeRider(models.runner)
-plaza.fog=sc.fog;plaza.add(rider.root)
+sc.add(rider.carrier.root)
+$('cross').onclick=()=>{
+ hybrid=true;first=false;free=drill=false;mode='end';setView(true);start()
+ if(!track&&ac)track=soundtrack(ac,master,noise)
+}
+plaza.fog=sc.fog;sc.add(rider.root)
 let readyPark=false
 try{highScore=Number(localStorage.getItem('medina-skate-best'))||0}catch{}
 function setView(value){
@@ -405,6 +427,8 @@ function beginDescent(route,strict,stage){
  circuits.hud(p);toneStart()
 }
 function start(restart=false){
+ if(free||skating||race)hybrid=false
+ swap=false
  $('hint').hidden=true;$('hint').firstChild.textContent=''
  grabScene=null;style='';$('captureFade').hidden=true;$('combo').hidden=true
  audio()
@@ -417,7 +441,7 @@ function start(restart=false){
  if(mode!=='pause'){
  let idx=restart===true?Math.max(0,p.i-1):0
  practice=idx>0
- p=run();frames=[];heading=tilt=0
+ p=run();if(hybrid)p.v=7;frames=[];heading=tilt=0
  lastTap={};spin=dash=zoom=lean=0;kong=false;
  if(free){
  const loc=drill?{x:roofs[1].x,s:roofs[1].a+.6,y:roofs[1].y}:{x:0,s:0,y:0}
@@ -435,7 +459,7 @@ function start(restart=false){
 }
 function pause(){
  if(screening||chapter.open)return
- if(race||skating||third){if(mode==='play')mobilePause();return}
+ if(race||skating||third||hybrid){if(mode==='play')mobilePause();return}
  if(mobile&&mode==='play'){mobilePause();return}
  if(mode==='play'){
  if(film){panel('Paused',film.q.title,film.q.goal,'R retries this mission.','Resume',()=>{});return}
@@ -454,7 +478,7 @@ function finishRun(){
  $('combo').hidden=true
  mode='end';keys={};$('practice').hidden=p.win||p.i<2;$('practice').textContent='Practice roof '+p.i
  if(p.win){
- let pb=!practice&&(!best||p.t<best)
+ let pb=!hybrid&&!practice&&(!best||p.t<best)
  if(pb){best=p.t;try{localStorage.setItem('medina1',best)}catch{}}
  menu('FREE',practice?'PRACTICE COMPLETE':pb?'NEW BEST   /   '+fmt(p.t):'ESCAPED   /   '+fmt(p.t),'You slip through the turquoise door and bolt it behind you. Best streak of '+p.best+' roofs. Longest move chain of '+(p.longest||0)+'.','Run again')
  for(let i=0;i<4;i++)sound([390,490,585,780][i],.85,.14,false,i*.13)
@@ -544,7 +568,8 @@ document.addEventListener('pointerlockchange',()=>{
  captured=!!document.pointerLockElement
 })
 $('home').onclick=()=>{
- if(skating||race?.skate)setView(false)
+ if(skating||race?.skate||hybrid)setView(false)
+ hybrid=swap=false
  $('balance6').hidden=true
  skating=false;openingShot=0;$('fly6').hidden=true;$('hud').classList.remove('skate6');$('pace').firstChild.textContent='Speed · km/h'
  track?.(false,0)
@@ -584,12 +609,17 @@ addEventListener('keydown',e=>{
   return
  }
  if($('guide').open||$('settings').open||((e.code==='Space'||e.code==='Enter')&&e.target.tagName==='BUTTON'))return
- if(!skating&&e.code==='KeyJ'&&!e.repeat){showJournal();return}
+ if(!skating&&!hybrid&&e.code==='KeyJ'&&!e.repeat){showJournal();return}
  if(journal.open)return
  if(!skating&&e.code==='KeyM'&&!e.repeat){showMap();return}
  if(citymap.open)return
  let c=e.code;if(c==='Space'||c.startsWith('Arrow'))e.preventDefault()
  if(e.repeat)return
+ if(hybrid&&mode==='play'){
+  if(c==='KeyH'){swap=true;return}
+  const deck={KeyJ:'kickflip',KeyK:'heelflip',KeyU:'shove'}[c]
+  if(deck&&!p.onFoot){style=deck;return}
+ }
  if(p.board&&mode==='play'&&boardKeys[c]){
   boardTrick=boardKeys[c];tap=true;return
  }
@@ -644,18 +674,23 @@ function mobilePause(){
  $('fingerGuide').textContent=race?(mobile?'Drag to steer. Tap to jump or vault. Swipe down to brake and slide.':'Steer with A / D. Hold S to brake and slide. Space jumps or vaults.') :explore?'Drag on the left to move and on the right to look. Tap to jump or interact. Swipe down on the right to slide.':'Drag sideways to steer. Tap or swipe up to jump. Swipe down to slide or roll.'
  $('pin6').hidden=!skating
  $('pauseCam').textContent=third?'Third person':'First person'
+ if(hybrid)$('fingerGuide').textContent=mobile?'Two fingers switch board and feet. Swipe up for tricks. Tap at a rail to grind, tap again to pop. Tap at walls to vault or run.':'H switches board and feet. J / K / U do tricks. Space grinds, jumps or vaults. F / B tuck. Y changes view.'
  if(p.board)$('fingerGuide').textContent=mobile?'Drag to carve. Tap to ollie or grind. Swipe up or diagonally for tricks, down to slide.':'A / D carve. Space ollies or grinds. X / Z flip, F shoves. S slides.'
  if(skating)$('fingerGuide').textContent=mobile?'Left thumb steers, up pushes and down brakes. Right thumb pulls down then flicks up to ollie or diagonally to flip. Tap for a quick ollie.':'A / D carve, W push, S brake, Space ollie. X kickflip, Z heelflip, F shove-it, T 360 flip, G grab, B spin. M pins a return point. R returns.'
  $('tryAgain').textContent=skating?'Return to marker':film?'Retry mission':book.active>=0?'Retry quest':free?'Restart':'Retry'
  track?.(false,0);breakMenu.showModal()
 }
 const touch=gestures({
+ chaseBoard:()=>hybrid,swap:()=>{swap=true},
  skating:()=>skating,playTrick:name=>{trick=name},
  chase:()=>!skating&&!free&&!race,canPlay:()=>(mobile||skating)&&mode==='play'&&!screening&&!chapter.open&&!citymap.open&&!journal.open&&!breakMenu.open,
  roam:()=>free&&!film,airborne:()=>!p.ground,
  look:(dx,dy)=>{heading+=dx;tilt=clamp(tilt-dy,-1.03,1.29)},
  jump:(swipe,angle)=>{
   const move=!swipe?'ollie':angle>0?'shove':angle<0?'heel':'flip'
+  if(hybrid&&swipe&&!p.onFoot&&!p.trick&&!p.ride&&!p.grab){
+   style=angle>0?'shove':angle<0?'heelflip':'kickflip';return
+  }
   if(p.board&&swipe)boardTrick=move
   if(skating){trick=move;return}
   if(!free&&!race&&swipe&&opening<=0&&!p.ride&&!p.grab){
@@ -720,7 +755,11 @@ function physics(d){
    fast:mobile||keys.ShiftLeft||keys.ShiftRight,duck:keys.ControlLeft||keys.ControlRight||touch.brace>0,climb:keys.KeyE||touch.climb},d,event);dash=spin=0
   if(!p.ladder&&!p.rung&&!p.near)touch.climb=false
   feet=false;if(film)runFilm(d);else jobs.update(p,d,useTask);useTask=false
- }else{move(p,k,d,event);dash=0;style=''}
+ }else{
+  if(hybrid)cross(p,{...k,switch:swap},d,event)
+  else move(p,k,d,event)
+  swap=false;dash=0;style=''
+ }
  if(!last&&p.duck)sound(1750,.49,.19,true)
  phase+=p.ladder?p.v*2.6*d:p.ground?PI*p.v*d/(free?1.47+.09*p.v:2.36):1.4*d
  if(free)return
@@ -736,6 +775,8 @@ function escapeCue(r,gap,block){
  if(opening>0)return ''
  if(back>.35)return mobile?'RELEASE TO SPRINT':'RELEASE Q'
  if(p.ride)return key+'  ·  KICK'
+ if(hybrid&&p.grinding)return (mobile?'TAP':'SPACE')+'  ·  POP OUT'
+ if(hybrid&&railAhead(p))return (mobile?'TAP':'SPACE')+'  ·  GRIND'
  if(p.grab)return key+'  ·  PULL UP'
  if(p.trick){
   const a=p.trick
@@ -825,6 +866,10 @@ function hud(){
   }
   $('comboN').hidden=p.chain<2
   t=escapeCue(r,gap,block)
+  if(hybrid){
+   if(p.i===0&&p.s<6&&!p.grinding&&!railAhead(p))t=''
+   if(!t)t=(mobile?'TWO FINGERS':'H')+(p.onFoot?'  ·  SKATE':'  ·  RUN')
+  }
  }
  if($('hint').hidden!==!t)$('hint').hidden=!t
  if($('hint').firstChild.textContent!==t)$('hint').firstChild.textContent=t
@@ -962,17 +1007,27 @@ function draw(d){
  const outside=third&&!skating&&!intro&&!screening&&!shot&&!opening&&!chapter.open
  const runner=outside&&chaseCamera(lift)
  const angle=free?heading+Math.atan2(side,p.dx*sin(heading)+p.ds*cos(heading)):Math.atan2(p.dx,Math.max(3,p.v))
- rider.root.visible=skating||!!p.board
+ railsGroup.visible=hybrid
+ const deckMode=hybrid&&onDeck(p)
+ rider.root.visible=skating||!!p.board||deckMode
+ rider.carrier.root.visible=false
+ if(deckMode){
+  const a=p.deckAir
+  rider.pose({x:p.x,y:p.y,s:p.s,dist:p.s,angle,ground:p.ground,pitch:0,bank:0,
+   carve:clamp(lean/6,-1,1),tilt:0,pump:slide+bend,rail:p.grinding,
+   airTrick:a&&{t:a.t,name:a.id==='kickflip'?'flip':a.id==='heelflip'?'heel':a.id}},!runner)
+ }
  if(p.board){
   const b=p.board,f=b.flight,r=race.stages[p.i]
   const slope=p.ground&&p.s>r.start&&p.s<r.start+8?-Math.atan(r.step/.8):0
   rider.pose({x:p.x,y:p.y,s:p.s,dist:p.s,ground:p.ground,angle,pitch:slope,bank:0,carve:b.bank,
    tilt:0,pump:slide+bend,rail:b.lock,airTrick:f&&{t:f.time,name:f.trick}},!runner)
  }
- if(runner&&!p.board)player(p.x,p.y,p.s,phase,-angle,true,p.v<.26,{player:true,p,angle,air,duck:Math.max(slide,bend),lean:lean*.038,vault:lift})
+ player.root.visible=false
+ if(runner&&!p.board&&!deckMode)(hybrid?rider.carrier:player)(p.x,p.y,p.s,phase,-angle,true,p.v<.26,{player:true,p,angle,air,duck:Math.max(slide,bend),lean:lean*.038,vault:lift})
  else player.root.visible=false
  cam.updateProjectionMatrix()
- arms(p,phase,air,slide,intro||screening||chapter.open||outside||skating||p.board?1:back,jobs.coat)
+ arms(p,phase,air,slide,intro||screening||chapter.open||outside||skating||p.board||deckMode?1:back,jobs.coat)
  if(!race&&!skating){
  shadow(p.x,!outside&&playing&&high?p.y:-60,p.s,phase,-yaw,true,p.v<.25,{air,duck:slide+bend,lean:lean*.025})
  let S=p.s-p.lead
@@ -1028,7 +1083,7 @@ function draw(d){
  if(ac){hiss.gain.setTargetAtTime(mode==='play'?.13+p.v*.016:0,ac.currentTime,.1);wind.frequency.value=200+(p.zip?1100:0)+p.v*55+air*280}
  if(playing&&!p.loss&&!p.win){if(skating)skateHud();else if(race)circuits.hud(p);else hud()}
  if(screening||chapter.open){if(hiss)hiss.gain.setTargetAtTime(.015,ac.currentTime,.045)}
- if(track)track((skating||opening>0||!!p.board)&&mode==='play'&&music&&!breakMenu.open,p.v)
+ if(track)track((hybrid||skating||opening>0||!!p.board)&&mode==='play'&&music&&!breakMenu.open,p.v)
  if(high)renderFilm(display,cam,playing&&!screening&&!chapter.open?Math.min(1,p.v/10):0,clock,sun);else ren.render(display,cam)
  if(!race&&!skating)jobs.after()
 }
@@ -1060,7 +1115,7 @@ function loop(now){
  }
  draw(d)
 }
-record();$('skate6').disabled=$('downhill').disabled=$('filmStart').disabled=$('jobs').disabled=$('go').disabled=$('free').disabled=false;$('go').textContent='Start escape';requestAnimationFrame(loop)
+record();$('cross').disabled=$('skate6').disabled=$('downhill').disabled=$('filmStart').disabled=$('jobs').disabled=$('go').disabled=$('free').disabled=false;$('go').textContent='Start escape';requestAnimationFrame(loop)
 
 }
 init().catch(e=>{console.error(e.stack);$('go').textContent='Load error'})

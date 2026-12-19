@@ -1,7 +1,7 @@
 // State shared by the controller, rig and camera. Time is in simulation seconds.
 import {ease} from './motion.js'
 const {sin,PI}=Math
-export const names={ascent:'Wall climb',bound:'Dive roll',kongLeap:'Vault to precision',speed:'Speed vault',kong:'Kong vault',feet:'Dash vault',safety:'Step vault',reverse:'Reverse vault',lazy:'Lazy vault',wallride:'Wall run',pushOff:'Wall kick',backflip:'Back tuck',frontflip:'Front tuck',twist:'Full twist',spring:'Slide jump',dodge:'Sidestep',precision:'Precision',roll:'Shoulder roll',cat:'Cat grab',stride:'Running stride',gap:'Thread the gap',clear:'Low slide'}
+export const names={roofGrind:'Rooftop 50–50',kickflip:'Kickflip',heelflip:'Heelflip',shove:'Pop shove-it',ascent:'Wall climb',bound:'Dive roll',kongLeap:'Vault to precision',speed:'Speed vault',kong:'Kong vault',feet:'Dash vault',safety:'Step vault',reverse:'Reverse vault',lazy:'Lazy vault',wallride:'Wall run',pushOff:'Wall kick',backflip:'Back tuck',frontflip:'Front tuck',twist:'Full twist',spring:'Slide jump',dodge:'Sidestep',precision:'Precision',roll:'Shoulder roll',cat:'Cat grab',stride:'Running stride',gap:'Thread the gap',clear:'Low slide'}
 export function chain(p,a){
  if(a==='bump'||a==='heavy'||a==='grab'){p.chain=0;return}
  if(!names[a])return

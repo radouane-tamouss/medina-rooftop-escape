@@ -2,6 +2,12 @@
 
 Open Medina.html in a WebGL 2 browser. The game runs offline. Open World lets you roam the city. Start Escape launches the timed rooftop pursuit. How to play covers both. Fast mode reduces rendering cost on slower machines. The High setting needs support for floating point color buffers.
 
+## Skate + Parkour
+
+Ride the 23-roof chase in third person. Press H or tap with two fingers on the ground to switch between running and riding. The board goes on your back during vaults and wall runs. Use Y or the pause menu to change cameras.
+
+Line up with a brass rail and tap or press Space to lock on. Jump again near the far end to clear the gap. Try J (swipe up) for a kickflip, K (up-left) for a heelflip or U (up-right) for a shove-it. Land straight and jump at the next low wall for a vault in the same combo. This chase leaves the original Escape best time untouched.
+
 ## Skate terrace
 
 Choose Night Line to film three shots with Salma and Younes, or Free skate for an unrestricted session. Land a flip, exit a rail and chain three tricks across the three chapters. Each chapter starts at the roll-in. Completion unlocks the gold jacket. Progress uses medina-night-line-1 and stays separate from The Last Reel.

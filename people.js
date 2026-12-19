@@ -37,7 +37,7 @@ function reachFor(up,lo,wrist,target,weight,j){
  up.quaternion.slerp(q0,weight)
  lo.quaternion.slerp(q0.clone().invert().multiply(q1),weight)
 }
-function puppet(scene,source,tint,scale,enemy,shadow=false){
+export function puppet(scene,source,tint,scale,enemy,shadow=false){
  let root=clone(source),b={}
  root.scale.setScalar(scale);scene.add(root)
  root.traverse(o=>{

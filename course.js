@@ -158,7 +158,7 @@ export function move(p,k,d,emit){
      p.v*=.87;p.dx*=.29;emit('precision')
     }else if(-p.vy>5.1){
      if(p.brace>0||p.flight?.autoRoll){p.roll=.46;p.duck=.31;emit('roll')}
-     else{p.v*=.69;emit('heavy')}
+     else if(!(p.deckAir?.t>=.54&&Math.abs(p.dx)<3.2&&-p.vy<5.95)){p.v*=.69;emit('heavy')}
     }
     if(p.flight?.autoRoll||p.flight?.link&&(p.roll||-p.vy<5.96)){
      p.surge=p.t+.85

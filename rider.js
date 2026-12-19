@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {puppet} from './people.js'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {ease} from './motion.js'
@@ -86,6 +87,18 @@ export function makeRider(model){
  cuff.scale.z=1.17;cuff.position.y=.013;cap.add(cuff)
  const tag=new T.Mesh(new T.BoxGeometry(.038,.03,.006),new T.MeshStandardMaterial({color:0xffe3a4}))
  tag.position.set(0,.014,-.121);cap.add(tag)
+ // The running skeleton wears the same kit, with the deck strapped to
+ // the spine so it follows tucks and leaves both hands free to vault.
+ const carrier=puppet(root,model,0xffffff,1,false)
+ const pack=deck()
+ pack.position.set(0,.055,-.25)
+ pack.rotation.set(-PI/2,0,.18)
+ carrier.root.traverse(o=>{
+  if(o.material?.name==='Denim')jacket(o.material)
+ })
+ carrier.root.getObjectByName('head').add(cap.clone())
+ carrier.root.getObjectByName('spine02').add(pack)
+ root.remove(carrier.root)
  const limbs=['L','R'].map((k,i)=>({
   j:i?-1:1,hip:b['upperleg01'+k],knee:b['lowerleg01'+k],foot:b['foot'+k],
   up:b['upperarm01'+k],lo:b['lowerarm01'+k],hand:b['wrist'+k]
@@ -125,5 +138,5 @@ export function makeRider(model){
   // Keep the skinned feet in sync with the rigid deck between shadow refreshes.
   for(const skin of skins)skin.update()
  }
- return {root,pose,gold:on=>dye.value.setHex(on?0xffab25:0x15a89b)}
+ return {root,pose,carrier,gold:on=>dye.value.setHex(on?0xffab25:0x15a89b)}
 }

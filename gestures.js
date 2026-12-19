@@ -1,7 +1,7 @@
 // Finger travel is in CSS pixels. A stationary hold opens the pause menu.
 // Each pointer owns its gesture until release, so a second thumb can jump.
 import {flick} from './flick.js'
-export function gestures({skating,playTrick,chase,canPlay,roam,airborne,look,jump,menu}){
+export function gestures({swap,chaseBoard,skating,playTrick,chase,canPlay,roam,airborne,look,jump,menu}){
  const touches=new Map()
  const g={forward:0,side:0,brace:0,climb:false,started:false,release:0}
  const clamp=v=>Math.max(-1,Math.min(1,v))
@@ -41,7 +41,12 @@ export function gestures({skating,playTrick,chase,canPlay,roam,airborne,look,jum
    stop(id);menu()
   },480)
   touches.set(id,a)
-  if(chase()&&touches.size===2&&Array.from(touches.values()).every(a=>!a.moved)){
+  if(chaseBoard?.()&&touches.size===2&&Array.from(touches.values()).every(a=>!a.moved)){
+   for(const ptr of touches.values()){
+    ptr.moved=ptr.consumed=true;clearTimeout(ptr.timer)
+   }
+   g.side=0;swap()
+  }else if(chase()&&touches.size===2&&Array.from(touches.values()).every(a=>!a.moved)){
    for(const ptr of touches.values()){
     ptr.moved=ptr.watching=ptr.consumed=true;clearTimeout(ptr.timer)
    }
