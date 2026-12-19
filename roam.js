@@ -105,7 +105,7 @@ export function freeMove(p,k,d,emit){
  let accel=p.ground?(p.duck?4:!moving?21:old<4?18.7:12.4):moving?4.15:0
  if(p.ground&&moving&&old>1&&!p.duck){
   const alignment=(X*p.dx+S*p.ds)/(scale*old)
-  accel*=1+.27*Math.max(0,-alignment)
+  accel*=1+.27*Math.max(0,-alignment)+.33*(1-Math.abs(alignment))
  }
  if(p.buf&&!moving)accel=0
  if(p.stick&&p.ground){ax=-p.dx;as=-p.ds;delta=old;accel=37}

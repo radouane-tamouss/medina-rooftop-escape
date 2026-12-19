@@ -34,8 +34,10 @@ export function rideWall(p,d,emit){
  if((p.buf>0&&f>.24)||f>=1){
   let push=p.buf>0
   p.action='leap';p.ride=null;p.buf=0;p.wall=0;p.last=-1
-  p.dx=a.side*(push?3.28:1.86);p.vy=push?1.26:-.82
-  if(push){p.v=Math.min(9.34,p.v+.83);emit('pushOff')}
+  // Trade some forward momentum for the lateral impulse at the plant.
+  const drive=Math.min(1,p.v/8.85)
+  p.dx=a.side*(push?2.34+drive:1.86);p.vy=push?.86+.48*drive:-.82
+  if(push){p.v=Math.sqrt(Math.max(16,p.v*p.v-.36*p.dx*p.dx));emit('pushOff')}
  }
 }
 export function turnOver(p,style,emit){

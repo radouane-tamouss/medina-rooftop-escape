@@ -20,7 +20,7 @@ export async function load(){
  }))
  return models
 }
-const Q=T.Quaternion,rad=Math.PI
+const Q=T.Quaternion,PI=Math.PI
 // Resolve the two arm segments in the shoulder parent's coordinates. Keep
 // the elbow on the outside of the torso as the target approaches the chest.
 function reachFor(up,lo,wrist,target,weight,j){
@@ -37,7 +37,7 @@ function reachFor(up,lo,wrist,target,weight,j){
  up.quaternion.slerp(q0,weight)
  lo.quaternion.slerp(q0.clone().invert().multiply(q1),weight)
 }
-export function puppet(scene,source,tint,scale,enemy,shadow=false){
+function puppet(scene,source,tint,scale,enemy,shadow=false){
  let root=clone(source),b={}
  root.scale.setScalar(scale);scene.add(root)
  root.traverse(o=>{
@@ -94,29 +94,18 @@ export function puppet(scene,source,tint,scale,enemy,shadow=false){
  return {j,up,lo,wrist,hip,knee,foot,upper,low}
  })
  const axis=new V(1,0,0),rot=a=>new Q().setFromAxisAngle(axis,a)
- return function(x,y,s,t,yaw,run=true,rest=false,pose=null){
+ const animate=function(x,y,s,t,yaw,run=true,rest=false,pose=null){
+  root.rotation.set(0,0,0)
   root.visible=y>-29
   if(!root.visible)return
   let pace=rest?.01:run?1:.47,cycle=Math.sin(t)
-  root.position.set(x,y+scale*(.834-(run?.085:.032)*pace+.045*Math.cos(2*t)*pace),-s);root.rotation.y=rad+(run?yaw:-yaw)
+  root.position.set(x,y+scale*(.834-(run?.085:.032)*pace+.045*Math.cos(2*t)*pace),-s);root.rotation.y=PI+(run?yaw:-yaw)
   b.spine02.rotation.set(run?.28:.046,.28*cycle*pace,.04*cycle*pace);b.head.rotation.set(run?-.24:-.03,-cycle*.15*pace+(rest?.33*Math.sin(t*.3):0),0)
   const jump=pose?.air||0,crouch=pose?.duck||0
   if(pose){
     root.position.y-=.48*crouch+.19*jump
     b.spine02.rotation.x+=.73*crouch+.22*jump
     b.spine02.rotation.z+=pose.lean
-  }
-  if(pose?.coat!=null)root.traverse(o=>{
-   if(o.material?.name==='Denim')o.material.color.set(pose.coat)
-  })
-  root.rotation.x=pose?.pitch||0
-  root.rotation.y+=pose?.twist||0
-  const skate=pose?.board
-  if(skate){
-   root.rotation.y+=1.36
-   root.position.y=y+.78-.31*crouch-.1*jump
-   b.spine02.rotation.set(.26+.55*crouch,-.62,.18*skate.bank)
-   b.head.rotation.set(-.19,-.65,0)
   }
   const hold=pose?.caught
   if(hold){
@@ -151,14 +140,6 @@ export function puppet(scene,source,tint,scale,enemy,shadow=false){
    if(wave>0)up.rotateZ(-j*wave*.48)
    lo.quaternion.copy(upper).invert().multiply(rot(-bend-.16*swing-1.55*wave)).multiply(low)
    wrist.rotation.set(.12+.09*swing,0,wave*.35*Math.sin(t*9))
-   if(skate){
-    const bend=.34+.69*crouch+.22*jump
-    hip.rotation.set(-bend,0,j*.16)
-    knee.rotation.x=2*bend
-    foot.rotation.x=-bend
-    up.quaternion.copy(upper);up.rotateZ(j*(.55+.32*jump+.24*skate.bank*j))
-    lo.quaternion.copy(upper).invert().multiply(rot(-.42)).multiply(low)
-   }
    if(hold&&j<0){
     reachFor(up,lo,wrist,pose.target,hold.reach,j)
     wrist.rotation.set(.12-.43*hold.lock,-.23*hold.reach,.32*hold.lock)
@@ -170,11 +151,32 @@ export function puppet(scene,source,tint,scale,enemy,shadow=false){
     up.quaternion.slerp(rot(-.75).multiply(upper),w)
     lo.quaternion.slerp(upper.clone().invert().multiply(rot(-.39)).multiply(low),w)
    }
+   if(pose?.player){
+    const {p}=pose
+    if(p.trick&&p.trick.press&&(p.trick.kong||p.trick.feet||j===-p.trick.side)){
+     const a=p.trick
+     reachFor(up,lo,wrist,new V(a.handX-.23*j*a.us,a.top+.075,-a.handS-.23*j*a.ux),a.press,j)
+    }
+    if(p.pop)reachFor(up,lo,wrist,new V(p.pop.x-j*.235,p.pop.top+.06,-p.pop.face+.018),p.pop.press,j)
+   }
+  }
+  if(pose?.player){
+   const p=pose.p
+   const u=p.flip?Math.min(1,p.flip.time/.76):0
+   const spin=PI*(1-Math.cos(PI*u))
+   root.rotation.order='YXZ'
+   if(p.flip?.twist)root.rotation.y+=spin
+   else if(p.flip)root.rotation.x+=spin*p.flip.dir
+   if(p.trick?.reverse)root.rotation.y+=p.trick.u*PI*2*p.trick.side
+   if(p.roll)root.rotation.x+=2*PI*(1-p.roll/.46)
+   if(p.ride)root.rotation.z+=p.wall*.31
   }
  }
+ animate.root=root
+ return animate
 }
 export function people(scene,models){
  const chase=puppet(scene,models.runner,0xfaa37f,1.03,true)
  const people=Array.from({length:9},(_,i)=>puppet(scene,[models.local6,models.local3,models.runner][i%3],[0xb6e9d2,0xd3b582,0xdb8475,0x99b3ef,0xffffff][i%5],.89+.035*(i%5)))
- return {chase,people,shadow:puppet(scene,models.runner,0xffffff,1,false,true)}
+ return {chase,people,player:puppet(scene,models.runner,0xffb970,1,false),shadow:puppet(scene,models.runner,0xffffff,1,false,true)}
 }

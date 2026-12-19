@@ -16,7 +16,7 @@ export function tour(mobile,start,home){
   $('challenge5').textContent=(strict?'Narrow edges. Miss a seal and the run ends. ':'Earn four marks. ')+
    'Finish, collect all '+q.stages.length+' seals, land every gap centrally and beat '+time(q.gold)+'.'
   $('control5').textContent=mobile?'Drag to steer. Swipe down to brake and slide. Tap at green edges to jump or vault. Hold still to pause.':'Auto sprint. A / D steer. S brakes and slides. Space jumps or vaults. R retries.'
-  if(skate)$('control5').textContent=mobile?'Drag to carve. Swipe down to slide. Tap to ollie or grind on brass. Swipe up or diagonally up for tricks. Hold to pause.':'A / D carve. S slides. Space ollies or grinds on brass. F / B flip, T shoves. H changes view.'
+  if(skate)$('control5').textContent=mobile?'Drag to carve. Swipe down to slide. Tap to ollie or grind on brass. Swipe up or diagonally up for tricks. Hold to pause.':'A / D carve. S slides. Space ollies or grinds on brass. X / Z flip, F shoves. Y changes view.'
   const bits=record(q).bits||0
   if(bits)$('challenge5').textContent+=(bits===15?'  All marks earned.':'  Remaining goals — '+objectives.filter((o,i)=>!(bits&1<<i)).join(', ')+'.')
   $('runRace').textContent=(skate?'Skate ':'Run ')+q.name+'  →'

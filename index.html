@@ -347,7 +347,24 @@ body:has(#chapter[open]) :is(#hud,#filmTag,#pause){visibility:hidden}
  #tour p,#tour #difficulty{margin:6px 0}
  #tour button,#tour #difficulty button{padding:7px}
 }
+#menu:not(.launch) #skate6{display:none}
+#menu.launch #choices #skate6{order:-6;background:#ff812c;color:#0a2028}
+#menu.launch #choices #downhill{background:#0c242df0;color:#fff3da}
+#menu.launch #choices{gap:.72vh!important;margin-top:3vh}
+#menu.launch #choices button{padding-block:.92vh}
+#hud.skate6 #pace{display:block;bottom:5%;top:auto;left:auto;right:4%;text-align:right}
+#hud.skate6 #combo{top:calc(5% + 9vh)}
+#hud.skate6 #comboName{font-size:clamp(15px,2.5vh,25px)}
+#hud.skate6 #bar{background:#ffc047}
+#hud.skate6 #hint b{font-size:clamp(13px,1.9vh,21px)}
+#fly6{position:fixed;inset:0;pointer-events:none;display:grid;place-content:center;text-align:center;background:linear-gradient(180deg,#051d2aaa,transparent 33%,#071d2738 70%,#051d2a99);z-index:2}
+#fly6.move6{animation:cut6 2.18s both paused;animation-delay:var(--cut,0s)}
+#fly6 strong{display:block;font:normal min(21vw,30vh)/.98 Race;color:#fffceb;letter-spacing:-.045em;mask-image:var(--ink);mask-size:cover;transform:skew(-14deg);filter:drop-shadow(0 3px 2px #05171b66)}
+#fly6 small{font:bold clamp(12px,2.2vh,26px) Arial;letter-spacing:.35em;transform:skew(-12deg);background:#f77128;color:#151e22;padding:.52em .92em;justify-self:center}
+@keyframes cut6{0%{clip-path:inset(0 100% 0 0)}19%,70%{clip-path:inset(0);opacity:1}98%,100%{opacity:0;clip-path:inset(0 0 0 100%)}}
+@media(max-height:580px) and (min-aspect-ratio:6/5){#menu.launch #choices button{padding-block:.61vh;font-size:3.56vh}#menu.launch #choices{margin-top:2vh}}
 </style>
+<div id="fly6" hidden><strong>MEDINA</strong><small>SKATE &nbsp; / &nbsp; مراكش</small></div>
 <dialog id="tour" aria-labelledby="tourName">
 <button id="xRace" aria-label="Back to main menu">×</button>
 <small>Marrakech &nbsp; / &nbsp; Time trials</small>
@@ -366,7 +383,7 @@ body:has(#chapter[open]) :is(#hud,#filmTag,#pause){visibility:hidden}
 </dialog>
 
 <div id="captureFade" hidden></div>
-<dialog id="breakMenu"><h3>Paused</h3><p id="fingerGuide"></p><button id="viewPause">First person</button><button id="backIn">Resume</button><button id="tryAgain">Retry</button><button id="findMap">City map</button><button id="findJobs">Side quests</button><button id="backHome">Main menu</button></dialog>
+<dialog id="breakMenu"><h3>Paused</h3><p id="fingerGuide"></p><button id="backIn">Resume</button><button id="tryAgain">Retry</button><button id="findMap">City map</button><button id="findJobs">Side quests</button><button id="pauseCam">First person</button><button id="pin6" hidden>Set marker</button><button id="backHome">Main menu</button></dialog>
 <dialog id="chapter" aria-labelledby="actTitle"><small id="actNo"></small><h3 id="actTitle"></h3><b id="voice"></b><p id="line"></p><strong id="goal"></strong><button id="take">Start</button><button id="uncut" hidden>One take</button><button id="leaveFilm">Main menu</button></dialog>
 <div id="filmTag" hidden></div>
 <div id="veil" class="full"></div><div id="alarm" class="full"></div>
@@ -383,7 +400,7 @@ body:has(#chapter[open]) :is(#hud,#filmTag,#pause){visibility:hidden}
 <div id="place" class="caps"><svg aria-hidden="true" viewBox="0 0 36 24"><rect width="36" height="24" fill="#cc2336"/><path d="M18 5.5L21.8 17.3L11.8 10H24.2L14.2 17.3Z" fill="none" stroke="#004d35" stroke-width="1.4"/></svg>Marrakech, Morocco <span lang="ar" dir="rtl">مراكش</span></div>
 <h1 id="title">MEDINA</h1><h2 id="subtitle">ROOFTOP ESCAPE</h2>
 <p id="story">Explore six districts from street level to the rooftops, or outrun an armed pursuer and reach the turquoise door.</p>
-<div id="choices" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button id="downhill" disabled>Downhill / Skate</button><button id="filmStart" disabled>Story mode</button><button id="go" disabled>Loading…</button><button id="free" disabled>Open world</button><button id="practice" hidden>Practice</button><button id="jobs" disabled>Side quests</button><button id="home">Main menu</button></div><div class="caps" id="best"></div>
+<div id="choices" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button id="skate6" disabled>Skate terrace</button><button id="downhill" disabled>Downhill / Skate</button><button id="filmStart" disabled>Story mode</button><button id="go" disabled>Loading…</button><button id="free" disabled>Open world</button><button id="practice" hidden>Practice</button><button id="jobs" disabled>Side quests</button><button id="home">Main menu</button></div><div class="caps" id="best"></div>
 <div id="exploreKeys"><div><kbd>WASD</kbd> Move</div><div><kbd>Click</kbd> Look</div><div><kbd>Shift</kbd> Sprint</div><div><kbd>Space</kbd> Jump</div><div><kbd>E</kbd> Climb</div><div><kbd>M</kbd> City map</div><div><kbd>Esc</kbd> Pause</div></div>
 <div id="controls"><div><kbd>A</kbd><kbd>D</kbd> Steer</div><div><kbd>W</kbd> Sprint</div><div><kbd>Space</kbd> Jump / vault</div><div><kbd>S</kbd> Slide / roll</div><div><kbd>Q</kbd> Look back</div><div><kbd>R</kbd> Retry</div><div><kbd>Esc</kbd> Pause</div></div>
 </div>
@@ -391,6 +408,7 @@ body:has(#chapter[open]) :is(#hud,#filmTag,#pause){visibility:hidden}
 <button id="close">Back ×</button>
 <h3>MOVES</h3><b>Touch</b><p>In Story mode, tap once to set off. Escape starts automatically. Drag sideways to steer, tap or swipe up to jump, and swipe down to slide or roll. In Open World drag left of centre to move and right of centre to look. Tap to climb or interact. Hold still to pause, retry or open the map and quests.</p><b>The Last Reel · Story mode</b><p>Sprint with Shift + W. On touch, tap to start running. Jump at the green tiles. Keep sprinting as you jump toward the tall dye house wall. Your foot plants against the wall and you catch the edge. Jump again to pull up. Hold Ctrl or swipe down before landing the long drop. R retries the chapter. Completed chapters save in this browser. Finish the story to unlock One take, a continuous 100 m run with no checkpoints and a 20-second limit.</p>
 <b>New moves in Open World</b><p>Jog at a divider and press Space for a step vault. Sprint and press G for a feet-first dash vault. Sprint and jump into a tall wall for a wall step. From a hang press S + Space to jump back, or Ctrl to drop.</p><b>Side quests</b><p>Press J in Open World or tap Quests to pick a job. Start travels to its district. Follow the gold marker and press E or tap anywhere to interact. R restarts the quest. Travelling on the map stops it. Untimed district progress saves locally. Find unlocked jackets and saved garden photos in the journal.</p>
+<b>Skate terrace</b><p>Carve with A / D, push with W, brake with S. Space does an ollie. Use X for a kickflip, Z for a heelflip, F for a shove-it, T for a 360 flip, G for a grab and B for a body spin. Land on a rail to grind, or hold brake for a boardslide. Lean against the drift and jump off. M sets a marker. R returns. Y switches camera in every mode.</p><p>On mobile drag to turn, tap to jump, swipe up to flip, diagonally up to heelflip or shove-it and down to brake. Hold to pause and change camera.</p>
 <b>Downhill trials</b><p>Steer with A and D or drag. Hold S or swipe down to brake and slide. Press Space or tap at green tiles to jump or vault. Pick up the brass seals, land within 1.45 m of the middle and beat gold. Expert ends on any missed seal. Hold still on mobile to pause.</p>
 <b>Rooftop escape</b><p>You run automatically. Hold W to sprint, steer with A and D and press Space on the green tiles. Use Space at a waist-high wall for a one-hand speed vault or X for a two-hand Kong. Hold S to duck under laundry or while landing to roll. Hold Q to look behind you at a slower pace. A short jump can become a ledge grab. Press Space again for a fast pull-up. Press R to restart at any time.</p>
 <b>Escape tricks</b><p>Approach a divider at an angle for a lazy vault. Use G for a dash vault or E for a reverse vault. F and B launch front and back tucks. T launches a full twist. Hold Z to steady the landing. Jump during a slide for extra lift. Double tap A or D to sidestep. Jump alongside a rooftop room to run on the wall, then jump again to kick off. Link moves within three seconds to build a chain.</p>
@@ -418,7 +436,7 @@ body:has(#chapter[open]) :is(#hud,#filmTag,#pause){visibility:hidden}
 </dialog>
 <dialog id="settings"><button id="done">Done</button><h3>SETTINGS</h3>
 <div>Lighting <button id="day">Daylight</button></div>
-<div>Camera <button id="view">First person</button><button id="steady">Head bob</button></div>
+<div>View · Y <button id="view6">First person</button></div><div>Music <button id="track6">On</button></div><div>Camera <button id="steady">Head bob</button></div>
 <div>Graphics <button id="quality">High</button></div>
 <div>Ziplines <button id="transit">Off</button></div><div>Audio <button id="audio">Sound on</button></div></dialog>
 <div id="prefs"><button id="help"><svg viewBox="0 0 24 24"><path d="M8 6h8q4 0 5 5l1.2 7q-1 4-4 1l-3-3H9l-3 3q-3 3-4-1l1-7q1-5 5-5Z"/><path d="M5 11h6M8 8v6M15 12h2M17 10h2"/></svg>How to play</button><button id="setup"><svg viewBox="0 0 24 24"><path d="M3 6h10m4 0h4M3 12h3m4 0h11M3 18h10m4 0h4"/><circle cx="15" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></svg>Settings</button><button id="pause" aria-label="Pause" hidden>Ⅱ</button></div>

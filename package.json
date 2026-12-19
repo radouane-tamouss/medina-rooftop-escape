@@ -1,5 +1,5 @@
 {
   "name":"medina-rooftop-escape","private":true,"type":"module",
-  "scripts":{"build":"node build.cjs","test":"node checks.mjs && node escapeChecks.mjs && node lineChecks.mjs && node descentChecks.mjs && node reelChecks.mjs && node questChecks.mjs && node human.mjs && node solve.mjs"},
+  "scripts":{"build":"node build.cjs","test":"node checks.mjs && node escapeChecks.mjs && node lineChecks.mjs && node descentChecks.mjs && node skateChecks.mjs && node reelChecks.mjs && node questChecks.mjs && node human.mjs && node solve.mjs"},
   "dependencies":{"three":"0.170.0","esbuild":"0.28.2","@fontsource/barlow-condensed":"5.3.1"}
 }

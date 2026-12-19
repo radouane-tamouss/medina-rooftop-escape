@@ -2,6 +2,20 @@
 
 Open Medina.html in a WebGL 2 browser. The game runs offline. Open World lets you roam the city. Start Escape launches the timed rooftop pursuit. How to play covers both. Fast mode reduces rendering cost on slower machines. The High setting needs support for floating point color buffers.
 
+## Skate terrace
+
+Ride the banks and aim for a rail as you descend. The board locks when you land in line with the rail. Brake on contact for a boardslide. Steer gently against the drift and pop off before you lose balance. Link moves within 3.35 seconds and vary tricks for more points. The session best uses medina-skate-best.
+
+Use A / D to carve, W to push and S to brake. Space pops an ollie. X and Z flip the deck, F does a pop shove-it, T a 360 flip, G a melon grab and B a body spin. M sets a return marker on the ground. R restarts there. On touch, drag to carve, tap to ollie, swipe down to brake and swipe up, up-left or up-right for a kickflip, heelflip or shove-it. Hold still to pause and set a marker.
+
+## Cameras and music
+
+Press Y during play or switch the view in Settings or the touch pause menu. Skating starts in third person. Tap or press Space to skip the opening shot. Music controls the synthesized 96 BPM score in the Escape opening and skating modes.
+
+## Skate trials
+
+Pick Downhill / Skate, then Skate. The courses use smooth banks and low tiled hurdles. A / D carve, S slides and Space pops an ollie or locks onto a brass rail. X and Z flip the board and F does a shove-it. On touch, drag to steer, swipe down to slide, tap to jump or grind and swipe up or diagonally up for tricks. Pop off at the green lip to carry a grind into a gap. Finish with low sideways speed to bank trick points. Race, Expert and Skate times and ghosts are stored separately.
+
 ## Downhill trials
 
 Choose Saffron Steps, Copper Souk, Atlas Edge or a new daily descent at midnight UTC. Each course has separate Race and Expert marks for finishing, collecting every brass seal, landing within 1.45 m of the centre on every crossing and beating the gold time. Expert narrows the safe lane and a single missed seal ends the attempt. The daily record resets with the route.
