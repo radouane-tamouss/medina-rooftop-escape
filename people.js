@@ -94,7 +94,8 @@ function puppet(scene,source,tint,scale,enemy,shadow=false){
  return {j,up,lo,wrist,hip,knee,foot,upper,low}
  })
  const axis=new V(1,0,0),rot=a=>new Q().setFromAxisAngle(axis,a)
- return function(x,y,s,t,yaw,run=true,rest=false,pose=null){
+ const animate=function(x,y,s,t,yaw,run=true,rest=false,pose=null){
+  root.rotation.set(0,0,0)
   root.visible=y>-29
   if(!root.visible)return
   let pace=rest?.01:run?1:.47,cycle=Math.sin(t)
@@ -150,11 +151,32 @@ function puppet(scene,source,tint,scale,enemy,shadow=false){
     up.quaternion.slerp(rot(-.75).multiply(upper),w)
     lo.quaternion.slerp(upper.clone().invert().multiply(rot(-.39)).multiply(low),w)
    }
+   if(pose?.player){
+    const {p,angle}=pose
+    if(p.trick&&p.trick.press&&(p.trick.kong||p.trick.feet||j===-p.trick.side)){
+     const a=p.trick
+     reachFor(up,lo,wrist,new V(a.handX-.23*j*a.us,a.top+.075,-a.handS-.23*j*a.ux),a.press,j)
+    }
+    if(p.pop)reachFor(up,lo,wrist,new V(p.pop.x-j*.235,p.pop.top+.06,-p.pop.face+.018),p.pop.press,j)
+   }
+  }
+  if(pose?.player){
+   const p=pose.p
+   const u=p.flip?Math.min(1,p.flip.time/.76):0
+   const spin=PI*(1-Math.cos(PI*u))
+   root.rotation.order='YXZ'
+   if(p.flip?.twist)root.rotation.y+=spin
+   else if(p.flip)root.rotation.x+=spin*p.flip.dir
+   if(p.trick?.reverse)root.rotation.y+=p.trick.u*PI*2*p.trick.side
+   if(p.roll)root.rotation.x+=2*PI*(1-p.roll/.46)
+   if(p.ride)root.rotation.z+=p.wall*.31
   }
  }
+ animate.root=root
+ return animate
 }
 export function people(scene,models){
  const chase=puppet(scene,models.runner,0xfaa37f,1.03,true)
  const people=Array.from({length:9},(_,i)=>puppet(scene,[models.local6,models.local3,models.runner][i%3],[0xb6e9d2,0xd3b582,0xdb8475,0x99b3ef,0xffffff][i%5],.89+.035*(i%5)))
- return {chase,people,shadow:puppet(scene,models.runner,0xffffff,1,false,true)}
+ return {chase,people,player:puppet(scene,models.runner,0xffb970,1,false),shadow:puppet(scene,models.runner,0xffffff,1,false,true)}
 }

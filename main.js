@@ -1,3 +1,7 @@
+import {rollIn,skate,parkHeight,rails} from './skate.js'
+import {skateTerrace} from './world.js'
+import {soundtrack} from './score.js'
+import {makeRider} from './rider.js'
 import {center as laneCenter,racer,descend} from './descent.js'
 import {raceWorld} from './world.js'
 import {tour} from './raceUI.js'
@@ -53,7 +57,7 @@ $('quality').onclick=()=>{high=!high&&filmOK;resize();ren.shadowMap.enabled=true
 }
 async function init(){
  const models=await load()
- const backdrop=sky(sc),dome=sc.children.at(-1),arms=hands(cam,models.hands.getObjectByName('FreerunnerHand'),models.runner.getObjectByName('Sneakers')),{chase:pursuer,people:locals,shadow}=people(sc,models)
+ const backdrop=sky(sc),dome=sc.children.at(-1),arms=hands(cam,models.hands.getObjectByName('FreerunnerHand'),models.runner.getObjectByName('Sneakers')),{chase:pursuer,people:locals,player,shadow}=people(sc,models)
  
 city(sc)
 const cables=zipLines(sc),wave=flags(sc)
@@ -211,6 +215,108 @@ function menu(t,u,desc,b){
  $('mapbutton').hidden=true;$('setup').hidden=$('help').hidden=false;$('free').textContent=free?'Escape mode':'Open world';$('hud').hidden=true;$('menu').hidden=false;$('pause').hidden=true;$('day').hidden=$('steady').hidden=$('quality').hidden=$('audio').hidden=false
  $('title').textContent=t;$('subtitle').textContent=u;$('story').textContent=desc;$('go').innerHTML=b+'<span>→</span>';record()
 }
+let skating=false,third=false,music=true,track=null,trick='',marker=null,highScore=0,openingShot=0,follow=0
+const plaza=new T.Scene(),rider=makeRider(models.runner)
+plaza.fog=sc.fog;plaza.add(rider.root)
+let readyPark=false
+try{highScore=Number(localStorage.getItem('medina-skate-best'))||0}catch{}
+function setView(value){
+ third=value
+ for(const id of ['view6','pauseCam'])$(id).textContent=third?'Third person':'First person'
+}
+function toggleView(){setView(!third)}
+$('view6').onclick=$('pauseCam').onclick=toggleView
+$('track6').onclick=()=>{music=!music;$('track6').textContent=music?'On':'Off'}
+function dropPin(){
+ if(!p.ground||p.bail)return
+ marker={x:p.x,s:p.s,angle:p.angle,v:p.v}
+ p.pinAt=p.t;toneStart()
+}
+function session(reset=false){
+ if(!readyPark){skateTerrace(plaza,parkHeight,rails);readyPark=true}
+ switchScene(plaza)
+ if(!reset){setView(true);marker=null}
+ skating=true;free=first=drill=false;race=null;keys={};mode='end'
+ start()
+ p=rollIn(marker);follow=p.angle;trick='';openingShot=reset?0:2.18
+ $('hud').classList.add('skate6');$('threat').hidden=true
+ $('hud').hidden=!!openingShot;$('fly6').hidden=!openingShot
+ $('fly6').classList.toggle('move6',!!openingShot)
+ $('clock').firstChild.textContent='Session'
+ $('pace').firstChild.textContent='km/h'
+ $('split5').hidden=false
+ lastShadow=-1000
+ if(!track&&ac)track=soundtrack(ac,master,noise)
+}
+$('skate6').onclick=()=>session()
+$('pin6').onclick=()=>{dropPin();breakMenu.close()}
+function wheels(k,d){
+ const boardTrick=trick||(k.jump?'ollie':'')
+ trick=''
+ p.pushing=!!k.fast&&p.v<10
+ skate(p,{dir:k.dir,brake:k.duck,push:k.fast,trick:boardTrick},d,a=>{
+  if(a==='pop'){sound(161,.095,.32);sound(2160,.16,.17,true)}
+  if(a==='landed'){
+   sound(114,.16,.36);sound(1650,.18,.19,true)
+   if(p.score>highScore){highScore=p.score;try{localStorage.setItem('medina-skate-best',highScore)}catch{}}
+  }
+  if(a==='lock'){sound(730,.16,.16);sound(2500,.41,.22,true)}
+  if(a==='crash'){sound(97,.55,.51);sound(891,.43,.43,true)}
+  if(a==='turn')sound(630,.21,.14,true)
+ })
+ if(p.t>foot&&(p.ground||p.rail)&&p.v>1){
+  foot=p.t+(p.rail?.069:.22)
+  sound(p.rail?2330:645,p.rail?.115:.215,p.rail?.149:.069,true)
+ }
+}
+function skateHud(){
+ $('timer').textContent=p.score
+ $('speed').textContent=Math.round(p.v*3.6)
+ $('sector').textContent='Best  '+highScore
+ $('split5').textContent=p.tricks.size+' / 10 tricks'
+ $('bar').style.width=p.tricks.size*10+'%'
+ const active=p.t-p.last<2.6&&p.line.length&&!p.bail
+ $('combo').hidden=!active
+ if(active){
+  $('comboName').textContent=p.line[0]+'  +'+p.line[1]
+  $('comboN').hidden=p.chain<2;$('comboN').textContent='×'+p.chain
+ }
+ const cue=p.bail?'BAIL':p.rail?Math.abs(p.tilt)>.56?(p.tilt>0?'←  BALANCE':'BALANCE  →'):p.rail.id==='slide'?'BOARDSLIDE':'50-50 GRIND':
+  p.t-p.pinAt<1?'MARKER SET':p.t<3.1?(mobile?'SWIPE UP TO FLIP':'SPACE  OLLIE   ·   X  FLIP'):p.t<6.5&&!active?(mobile?'DRAG TO CARVE':'A / D  CARVE   ·   S  BRAKE'):''
+ $('hint').hidden=!cue;$('hint').firstChild.textContent=cue
+}
+function skateCam(d){
+ follow+=Math.atan2(sin(p.angle-follow),cos(p.angle-follow))*(1-Math.exp(-d*7.8))
+ const ca=cos(follow),sa=sin(follow)
+ const u=ease(openingShot/2.18),dist=third?3.08+zoom*.034:0
+ const shift=third?.47+.18*p.carve:0
+ const X=p.x-sa*dist+ca*shift,S=p.s-ca*dist-sa*shift
+ const height=third?Math.max(p.y+1.81+air*.42,parkHeight(clamp(X,-20,20),clamp(S,-35,35))+.63):p.y+1.58-.26*p.pump
+ cam.position.set(mix(X,10,u),mix(height,14,u),mix(-S,26,u))
+ cam.rotation.set(-.235-.48*u+.11*p.pitch-.105*air,-follow-.07*Number(third)+.32*u,steady?0:-p.carve*.047,'YXZ')
+ cam.fov=(cam.aspect<1?82:third?60:75)+zoom*.65
+ rider.pose(p,!third)
+}
+function chaseCamera(d,lift){
+ const angle=yaw-back*PI,sa=sin(angle),ca=cos(angle)
+ let dist=3.34
+ if(free){
+  for(let z=.35;z<3.4;z+=.19){
+   const x=p.x-z*sa,s=p.s-z*ca,h=p.y+1.33+z*.26
+   if(nearby(x,s).some(q=>q.top>h&&q.bottom<h&&Math.abs(x-q.x)<q.w+.12&&Math.abs(s-q.s)<q.d+.12)){
+    dist=Math.max(.17,z-.26);break
+   }
+  }
+ }else{
+  const r=race?race.stages[p.i]:roofs[p.i],z=p.s-r.c
+  if(z>0&&z<4.2&&(r.kind==='s'||r.kind==='low'||r.kind==='room'&&!p.pop||r.kind==='g'))dist=Math.max(.24,z-.56)
+ }
+ cam.position.set(p.x-sa*dist+ca*.39*dist/3.34,p.y+1.43+dist*.265-.39*slide-.26*lift,-p.s+ca*dist+sa*.39*dist/3.34)
+ cam.rotation.set(-.264+tilt*.6-.064*air,-angle-.043,steady?0:-lean*.005,'YXZ')
+ cam.fov=(cam.aspect<1?87:66)+zoom*.48
+ return dist>.8
+}
+
 const downhill=new T.Scene()
 // The best run leaves a short ribbon visible just ahead at race pace.
 // Sampling by elapsed time makes the ghost independent of the frame rate.
@@ -224,7 +330,7 @@ let race=null,courseGroup=null,courseKey='',display=sc
 const circuits=tour(mobile,beginDescent,()=>$('home').click())
 function switchScene(dest){
  if(display===dest)return
- display=dest;display.add(cam,dome,sun,sun.target,ambient,dust);lastShadow=-1000
+ display=dest;display.add(cam,dome,sun,sun.target,ambient,dust,player.root);lastShadow=-1000
 }
 function beginDescent(route,strict,stage){
  if(courseKey!==route.key){
@@ -272,7 +378,7 @@ function start(restart=false){
 }
 function pause(){
  if(screening||chapter.open)return
- if(race){if(mode==='play')mobilePause();return}
+ if(race||skating||third){if(mode==='play')mobilePause();return}
  if(mobile&&mode==='play'){mobilePause();return}
  if(mode==='play'){
  if(film){panel('Paused',film.q.title,film.q.goal,'R retries this mission.','Resume',()=>{});return}
@@ -381,6 +487,9 @@ document.addEventListener('pointerlockchange',()=>{
  captured=!!document.pointerLockElement
 })
 $('home').onclick=()=>{
+ if(skating)setView(false)
+ skating=false;openingShot=0;$('fly6').hidden=true;$('hud').classList.remove('skate6');$('pace').firstChild.textContent='Speed · km/h'
+ track?.(false,0)
  race=null;switchScene(sc);$('hud').classList.remove('racing');$('split5').hidden=true
  p=run();prev=0
  
@@ -409,7 +518,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyR'&&!e.repeat)circuits.retry()
   return
  }
- if(breakMenu.open){if(race&&e.code==='KeyR'&&!e.repeat)$('tryAgain').click();return}
+ if(breakMenu.open){if((race||skating)&&e.code==='KeyR'&&!e.repeat)$('tryAgain').click();return}
  if(chapter.open||screening){
   if(chapter.open&&e.code==='KeyR'&&!e.repeat){chapter.close();launch(marathon?0:film.i,false,marathon)}
   if(!chapter.open&&e.code==='Escape')endFilm()
@@ -418,14 +527,21 @@ addEventListener('keydown',e=>{
  if($('guide').open||$('settings').open||((e.code==='Space'||e.code==='Enter')&&e.target.tagName==='BUTTON'))return
  if(e.code==='KeyJ'&&!e.repeat){showJournal();return}
  if(journal.open)return
- if(e.code==='KeyM'&&!e.repeat){showMap();return}
+ if(!skating&&e.code==='KeyM'&&!e.repeat){showMap();return}
  if(citymap.open)return
  let c=e.code;if(c==='Space'||c.startsWith('Arrow'))e.preventDefault()
  if(e.repeat)return
+ if(c==='KeyY'&&mode==='play'){toggleView();return}
+ if(skating&&mode==='play'){
+  if(c==='KeyR'){session(true);return}
+  if(c==='KeyM'){dropPin();return}
+  const chosen={KeyX:'flip',KeyZ:'heel',KeyF:'shove',KeyT:'tre',KeyG:'grab',KeyB:'spin'}[c]
+  if(chosen){trick=chosen;return}
+ }
  if(c==='KeyR'&&race){circuits.retry();return}
  if(c==='KeyR'&&film){launch(marathon?0:film.i,false,marathon);return}
  if(c==='KeyG'&&mode==='play'&&free)feet=true
- if(!race&&!free&&mode==='play'&&opening<=0){
+ if(!skating&&!race&&!free&&mode==='play'&&opening<=0){
   const chosen={KeyG:'feet',KeyE:'reverse',KeyT:'twist',KeyF:'frontflip',KeyB:'backflip'}[c]
   if(chosen)style=chosen
   if(c==='KeyA'||c==='KeyD'){
@@ -435,7 +551,7 @@ addEventListener('keydown',e=>{
  }
  if(c==='KeyR'&&mode==='play'&&free&&book.active>=0){beginTask(true);return}
  if(c==='KeyE'&&mode==='play'&&free&&book.active>=0)useTask=true
- if(c==='KeyX'&&mode==='play')kong=true
+ if(!skating&&c==='KeyX'&&mode==='play')kong=true
  if(mode==='play'&&free){
   if(c==='KeyF'||c==='KeyB')spin=c==='KeyF'?1:-1
   if(c==='KeyQ')heading+=Math.PI
@@ -445,7 +561,7 @@ addEventListener('keydown',e=>{
  if(c==='KeyL')light(!lightMix.value)
  else if(c==='KeyR'){mode='end';start()}
  else if(c==='KeyC')$('steady').onclick()
- else if(c==='Escape'||c==='KeyP')pause()
+ else if(c==='Escape'||c==='KeyP'){e.preventDefault();pause()}
  else if(mode!=='play'&&['Space','Enter','KeyW','ArrowUp'].includes(c))start()
  else if(c==='Space')tap=true
 })
@@ -464,14 +580,18 @@ function mobilePause(){
  if(hiss)hiss.gain.setTargetAtTime(0,ac.currentTime,.06)
  $('findMap').hidden=$('findJobs').hidden=!explore
  $('fingerGuide').textContent=race?(mobile?'Drag to steer. Tap to jump or vault. Swipe down to brake and slide.':'Steer with A / D. Hold S to brake and slide. Space jumps or vaults.') :explore?'Drag on the left to move and on the right to look. Tap to jump or interact. Swipe down on the right to slide.':'Drag sideways to steer. Tap or swipe up to jump. Swipe down to slide or roll.'
- $('tryAgain').textContent=film?'Retry mission':book.active>=0?'Retry quest':free?'Restart':'Retry'
- breakMenu.showModal()
+ $('pin6').hidden=!skating
+ $('pauseCam').textContent=third?'Third person':'First person'
+ if(skating)$('fingerGuide').textContent=mobile?'Drag to carve, tap to ollie, swipe up to flip, diagonally for other tricks or down to brake.':'A / D carve, W push, S brake, Space ollie. X kickflip, Z heelflip, F shove-it, T 360 flip, G grab, B spin. M pins a return point. R returns.'
+ $('tryAgain').textContent=skating?'Return to marker':film?'Retry mission':book.active>=0?'Retry quest':free?'Restart':'Retry'
+ track?.(false,0);breakMenu.showModal()
 }
 const touch=gestures({
- chase:()=>!free&&!race,canPlay:()=>mobile&&mode==='play'&&!screening&&!chapter.open&&!citymap.open&&!journal.open&&!breakMenu.open,
+ chase:()=>!skating&&!free&&!race,canPlay:()=>mobile&&mode==='play'&&!screening&&!chapter.open&&!citymap.open&&!journal.open&&!breakMenu.open,
  roam:()=>free&&!film,airborne:()=>!p.ground,
  look:(dx,dy)=>{heading+=dx;tilt=clamp(tilt-dy,-1.03,1.29)},
  jump:(swipe,angle)=>{
+  if(skating){trick=!swipe?'ollie':angle>0?'shove':angle<0?'heel':'flip';return}
   if(!free&&!race&&swipe&&opening<=0&&!p.ride&&!p.grab){
    if(roofs[p.i].kind==='vault'&&p.s<roofs[p.i].c){
     if(!angle)kong=true
@@ -495,7 +615,8 @@ $('findJobs').onclick=()=>{breakMenu.close();showJournal()}
 $('backHome').onclick=()=>{breakMenu.close();endFilm()}
 $('tryAgain').onclick=()=>{
  breakMenu.close()
- if(race)circuits.retry()
+ if(skating)session(true)
+ else if(race)circuits.retry()
  else if(film)launch(marathon?0:film.i,false,marathon)
  else if(book.active>=0)beginTask(true)
  else{mode='end';start()}
@@ -505,6 +626,7 @@ function physics(d){
  const dir=mobile?touch.side:+(!!(keys.KeyD||keys.ArrowRight))-+(!!(keys.KeyA||keys.ArrowLeft))
  let k={dir,dash,style,watch:keys.KeyQ||touch.watch,precision:keys.KeyZ,kong,fast:mobile||keys.KeyW||keys.ArrowUp,duck:keys.KeyS||keys.ArrowDown||touch.brace>0,jump:tap}
  tap=kong=false;let last=p.duck
+ if(skating){wheels(k,d);return}
  if(race){
   descend(p,{dir,jump:k.jump,slide:k.duck,brake:mobile?touch.brace>.54:k.duck},d,(a,v)=>{
    if(a==='seal'){sound(845,.17,.11);sound(1270,.22,.08,false,.05)}
@@ -642,11 +764,12 @@ const chunks=sc.children.filter(o=>o.userData.at!=null)
 light(true);$('day').onclick=()=>light(!lightMix.value)
 function draw(d){
  let intro=mode==='intro',playing=mode==='play',rate=1-Math.exp(-11*d)
- air=mix(air,p.ground?0:1,rate);slide=mix(slide,p.duck?1:0,rate);back=mix(back,playing&&!free&&(keys.KeyQ||touch.watch)?1:0,rate*1.22)
+ air=mix(air,p.ground?0:1,rate);slide=mix(slide,p.duck?1:0,rate);back=mix(back,!skating&&playing&&!free&&(keys.KeyQ||touch.watch)?1:0,rate*1.22)
  impact*=Math.exp(-d*9)
  let look=race?Math.atan2(laneCenter(race.stages[p.i],p.s+7)-p.x,8):Math.atan2((p.flight?roofs[p.i+1].x:line(p.s+10))-p.x,10)
  yaw=mix(yaw,look,1-Math.exp(-4*d))
  if(free)yaw=heading
+ else if(!skating)yaw+=clamp(p.dx*.013,-.064,.064)*(1-Math.exp(-4*d))
  for(let m of cables)m.visible=free&&cablesEnabled;wave(clock)
  let bob=steady?0:Math.min(1,p.v*.19)*(1-.85*slide)
  let side=free?p.dx*cos(yaw)-p.ds*sin(yaw):p.dx
@@ -655,7 +778,7 @@ function draw(d){
  const v=p.trick,bend=flex(p),lift=v?v.lift:0
  const vy=v?0:p.vy
  cam.position.set(p.x+sin(phase)*.037*bob,p.y+1.66-slide*.91-impact-bend*(steady?.32:1)-lift*(v?.kong?.91:.82)+(1-air)*.041*cos(phase*2)*bob,-p.s)
- cam.rotation.set(-.205-.052*air+.038*slide+clamp(vy*.012,-.10,.065)+bob*(cos(phase*2)*.008-impact*.26),-yaw+back*PI,bob*(-lean*.012+.012*sin(phase)+p.hit*.14),'YXZ')
+ cam.rotation.set(-.205-.052*air+.038*slide+clamp(vy*.012,-.10,.065)+bob*(cos(phase*2)*.008-impact*.26),-yaw+back*PI,bob*(-lean*.005+.012*sin(phase)+p.hit*.14),'YXZ')
  cam.fov=(cam.aspect<1?87:71)+zoom*.96+slide*3
  let rolling=p.roll?sin(PI*p.roll/.46):0
  cam.rotation.x+=tilt-(steady?0:.41*rolling+.25*bend)-.095*air-.1*(p.grab>0?1:0)
@@ -705,7 +828,7 @@ function draw(d){
   cam.position.y-=.053*catchDip+.179*sin(PI*u)
   if(!steady)cam.rotation.z+=.07*Math.sin(2*u*PI)
  }
- if(p.dash>0&&!steady)cam.rotation.z+=Math.sin(p.dash/.22*Math.PI)*p.dx*.016
+ if(free&&p.dash>0&&!steady)cam.rotation.z+=Math.sin(p.dash/.22*Math.PI)*p.dx*.016
  if(p.zip){cam.rotation.z+=.058*sin(p.t*4);cam.rotation.x+=.28}
  if(free){cam.position.x+=cos(yaw)*sin(phase)*.034*bob-sin(phase)*.037*bob;cam.position.z+=sin(yaw)*sin(phase)*.034*bob}
  if(opening>0){
@@ -729,7 +852,7 @@ function draw(d){
   const steps=p.ground&&p.s>=r.a+4&&p.s<r.a+12
   cam.rotation.x-=.095+.062*Number(steps)
   if(!steady){
-   cam.rotation.z-=lean*.014
+   cam.rotation.z-=lean*.004
    if(steps)cam.position.y+=.024*cos((p.s-r.a)*PI/.4)
   }
   const bestLine=circuits.ghost(p)
@@ -761,10 +884,16 @@ function draw(d){
    $('captureFade').style.opacity=.3+.55*p.capture.lock+.15*p.capture.dark
    $('captureFade').style.setProperty('--shade',String(p.capture.dark*.59))
  }
+ if(skating)skateCam(d)
+ const outside=third&&!skating&&!intro&&!screening&&!shot&&!opening&&!chapter.open
+ const runner=outside&&chaseCamera(d,lift)
+ const angle=free?heading+Math.atan2(side,p.dx*sin(heading)+p.ds*cos(heading)):Math.atan2(p.dx,Math.max(3,p.v))
+ if(runner)player(p.x,p.y,p.s,phase,-angle,true,p.v<.26,{player:true,p,angle,air,duck:Math.max(slide,bend),lean:lean*.038,vault:lift})
+ else player.root.visible=false
  cam.updateProjectionMatrix()
- arms(p,phase,air,slide,intro||screening||chapter.open?1:back,jobs.coat)
- if(!race){
- shadow(p.x,playing&&high?p.y:-60,p.s,phase,-yaw,true,p.v<.25,{air,duck:slide+bend,lean:lean*.025})
+ arms(p,phase,air,slide,intro||screening||chapter.open||outside||skating?1:back,jobs.coat)
+ if(!race&&!skating){
+ shadow(p.x,!outside&&playing&&high?p.y:-60,p.s,phase,-yaw,true,p.v<.25,{air,duck:slide+bend,lean:lean*.025})
  let S=p.s-p.lead
  const idx=frames.findIndex(f=>f.s>S)
  let F=frames[idx]
@@ -807,7 +936,7 @@ function draw(d){
   sun.target.position.set(cx,height,-center);ren.shadowMap.needsUpdate=true
  }
  ren.shadowMap.autoUpdate=false
- if(!race)for(const obj of chunks){
+ if(!skating&&!race)for(const obj of chunks){
   const data=obj.userData,diff=data.at-p.s
   const dist=data.districtX==null?0:Math.abs(p.x-data.districtX)
   const active=free||back>.02||opening||shot
@@ -816,10 +945,11 @@ function draw(d){
  }
  $('alarm').style.opacity=playing?Math.max(p.hit*2,clamp((7-p.lead)*.14,0,.9)):'0'
  if(ac){hiss.gain.setTargetAtTime(mode==='play'?.13+p.v*.016:0,ac.currentTime,.1);wind.frequency.value=200+(p.zip?1100:0)+p.v*55+air*280}
- if(playing&&!p.loss&&!p.win){if(race)circuits.hud(p);else hud()}
+ if(playing&&!p.loss&&!p.win){if(skating)skateHud();else if(race)circuits.hud(p);else hud()}
  if(screening||chapter.open){if(hiss)hiss.gain.setTargetAtTime(.015,ac.currentTime,.045)}
+ if(track)track(skating&&mode==='play'&&music&&!breakMenu.open,p.v)
  if(high)renderFilm(display,cam,playing&&!screening&&!chapter.open?Math.min(1,p.v/10):0,clock,sun);else ren.render(display,cam)
- if(!race)jobs.after()
+ if(!race&&!skating)jobs.after()
 }
 function loop(now){
  requestAnimationFrame(loop)
@@ -827,7 +957,11 @@ function loop(now){
  if(mode==='intro'){if(!prev){draw(.016);prev=now}return}
  if(mode!=='play'&&mode!=='capture'&&now-prev<50)return
  let d=clamp((now-prev)*.001,0,.1);prev=now;clock+=d
- if(mode==='capture'){
+ if(skating&&openingShot>0){
+  openingShot=tap||trick?0:Math.max(0,openingShot-d)
+  tap=false;trick='';acc=0
+  if(!openingShot){$('fly6').hidden=true;$('hud').hidden=false}
+ }else if(mode==='capture'){
   if(grabScene.advance(d))finishRun()
   acc=0
  }else if(screening){
@@ -844,7 +978,7 @@ function loop(now){
  }
  draw(d)
 }
-record();$('downhill').disabled=$('filmStart').disabled=$('jobs').disabled=$('go').disabled=$('free').disabled=false;$('go').textContent='Start escape';requestAnimationFrame(loop)
+record();$('skate6').disabled=$('downhill').disabled=$('filmStart').disabled=$('jobs').disabled=$('go').disabled=$('free').disabled=false;$('go').textContent='Start escape';requestAnimationFrame(loop)
 
 }
 init().catch(e=>{console.error(e.stack);$('go').textContent='Load error'})

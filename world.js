@@ -1165,3 +1165,85 @@ export function raceWorld(route){
  }finally{scene=oldScene;seed=oldSeed;racing=false}
  return group
 }
+
+// The skate terrace uses a continuous surface shared with the wheel solver.
+export function skateTerrace(sc,height,rails){
+ const prev=scene,old=seed
+ scene=sc;seed=911;racing=true
+ try{
+  const geo=new T.PlaneGeometry(40,70,160,280)
+  geo.rotateX(-PI*.5)
+  const {position,uv}=geo.attributes
+  const colors=[]
+  for(let i=0;i<position.count;i++){
+   const x=position.getX(i),s=-position.getZ(i),h=height(x,s)
+   position.setY(i,h)
+   uv.setXY(i,x/5.4,s/5.4)
+   const c=new T.Color(h>.15?0xe8ba88:0xf3d0a8)
+   if(Math.abs(x)>14||Math.abs(s)>29)c.setHex(0xde7a50)
+   c.multiplyScalar(1.47)
+   colors.push(c.r,c.g,c.b)
+  }
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  geo.computeVertexNormals()
+  const floor=new T.Mesh(geo,mat('roof'));floor.receiveShadow=true;sc.add(floor)
+  function stripe(x,s,X,S,w,color){
+   const n=Math.max(1,Math.ceil(Math.hypot(x-X,s-S)*4))
+   for(let i=0;i<n;i++){
+    let u=i/n,v=(i+1)/n
+    let from=x+(X-x)*u,to=x+(X-x)*v,a=s+(S-s)*u,b=s+(S-s)*v
+    wire(from,height(from,a)+.014,a,to,height(to,b)+.014,b,w,color)
+   }
+  }
+  for(const j of [-1,1]){
+   for(let n=-3;n<=3;n++){
+    const S=n*11,X=j*24
+    house(X,2+rnd()*7,S,7.3,10.34,true)
+    house(X+j*10,4+rnd()*11,S,9.6,10.92,false)
+    if(n%2===0)palm(j*20.32,1,S,8.5+rnd()*3.6)
+    if(n%2)vine(j*20,3.74,S,1.6,-j*PI/2)
+   }
+   box(j*20,3.07,0,.28,1.36,70,0xd88b59,'earth')
+   band(j*19.85,3.39,0,70,.47,-j*PI/2)
+   for(let n=-2;n<=2;n++){
+    const X=9*n,S=j*40
+    house(X,3+rnd()*5,S,8.84,8.75,true)
+    if(n%2)palm(X,2,j*35.6,10)
+   }
+   box(0,3.11,35*j,40,1.37,.28,0xd98c63,'earth')
+   band(0,3.41,34.85*j,40,.49,j===1?0:PI)
+   minaret(j*15,0,j*49,17.7)
+   for(let x=-10;x<=10;x++){
+    const y=5.45+.042*x*x
+    wire(2*x,y,28*j,2*x+2,5.45+.042*(x+1)**2,28*j,.028)
+    if(x%2===0){
+     round(x*2,y-.16,28*j,.044,.35,iron)
+     put(ball,x*2,y-.44,28*j,.314,.48,.314,0xffbe46,'glow')
+    }else hanging(2*x,y-.64,28*j,1.18,1.3,x+11)
+   }
+   for(let s of [-16,0,6,20,-21]){
+    const x=s===0?-9:s===6?8:s===-21?-10:0
+    stripe(x+j*.86,s-1.93,x,s-.92,.088,0xffecbc)
+    stripe(x+j*.86,s-2.66,x,s-1.65,.088,0x006659)
+   }
+   stripe(14.9*j,-30,14.9*j,30,.1,0x0d7566)
+   stripe(-14.9,30*j,14.9,30*j,.1,0x0d7566)
+   for(let a=0;a<96;a++){
+    let t=a*PI/48
+    const r=3.2+(a%2?0:.46)
+    box(0+r*sin(t),.018,8+r*cos(t),.26,.029,.26,a%2?0xe5a444:0x216a63,'plain',0,t+PI/4)
+   }
+  }
+  for(const {x,a,b,h} of rails){
+   const len=b-a
+   round(x,h-.041,(a+b)/2,.091,len,0xb38d5a,'ceramic',PI/2)
+   for(let s=a+.22;s<=b;s+=(len-.44)/4){
+    round(x,h*.475,s,.068,h*.95,0x155447)
+    box(x,.032,s,.28,.064,.24,0x996931)
+    shade(x,.012,s,.59,.61)
+   }
+   shade(x,.008,(a+b)/2,.76,len*1.42)
+  }
+  flush(null)
+ }finally{racing=false;scene=prev;seed=old}
+}
