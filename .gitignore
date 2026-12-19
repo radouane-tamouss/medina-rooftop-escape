@@ -1,0 +1,5 @@
+node_modules/
+Medina.html
+.DS_Store
+*.blend[0-9]*
+.env*
