@@ -1,3 +1,4 @@
+import {award,carve,grind} from './carve.js'
 import {run,clamp,mix} from './course.js'
 import {plant,over,compress,ease} from './motion.js'
 // Signed offsets describe the exit of each run of steps. The takeoff
@@ -42,13 +43,18 @@ export const objectives=['Finish','All seals','Clean run','Gold time']
 export function racer(route,strict=false,stage=0){
  const r=route.stages[stage]
  return Object.assign(run(),{s:r.a,x:r.x,y:r.y,v:6.8,i:stage,strict,route,
-  seals:0,clean:true,splits:[],done:stage-1,flash:0,brake:0,crossing:false,wide:0,trace:[]})
+  board:route.skate?{bank:0,points:0,chain:0,at:-10}:null,seals:0,clean:true,splits:[],done:stage-1,flash:0,brake:0,crossing:false,wide:0,trace:[]})
 }
 export const margin=p=>p.strict?.61:.23
 export function descend(p,k,dt,emit=()=>{}){
  if(p.win||p.loss)return
  const {stages,finish}=p.route,r=stages[p.i],n=stages[p.i+1]
  p.t+=dt
+ const board=p.board
+ if(board){
+  if(k.jump)board.next=k.trick||0
+  if(board.flight)board.flight.time+=dt
+ }
  p.buf=k.jump?.13:Math.max(0,p.buf-dt)
  p.hit=Math.max(0,p.hit-dt);p.wide=Math.max(0,p.wide-dt)
  p.flash=Math.max(0,p.flash-dt)
@@ -70,21 +76,29 @@ export function descend(p,k,dt,emit=()=>{}){
  const steer=clamp(k.dir||0,-1,1)
  // Turning under full load costs speed. Braking plants the outside foot
  // and increases available side force. In the air only a small trim remains.
+ const grade=p.s>=r.a+4&&p.s<r.a+12?r.step/.8:0
+ if(board){
+  if(grind(p,k,r,dt,emit))return
+  carve(p,k,dt,grade)
+ }else{
  const grip=p.ground?22+15*p.brake-Math.max(0,p.v-9)*1.95:5.8
  p.dx+=clamp((steer*6.55-p.dx)*(p.ground?12:2.4),-grip,grip)*dt
+ }
  const z=r.c-p.s
  if(p.ground){
   p.last=p.t
-  const grade=(p.s>=r.a+4&&p.s<r.a+12)?r.step/.8:0
+  if(!board){
   const push=4.15+9.81*grade-.034*p.v*p.v-.068*p.dx*p.dx-13*p.brake
   p.v=clamp(p.v+dt*push,4.4,12.9)
-  if(p.buf&&r.kind==='v'&&z>.47&&z<Math.max(2.7,.36*p.v)){
+  }
+  if(!board&&p.buf&&r.kind==='v'&&z>.47&&z<Math.max(2.7,.36*p.v)){
    plant(p,{front:z-.22,end:z+.22,top:r.base+.96,ux:0,us:1,exit:1.81},true,emit)
    return
   }
  }
  if(p.buf&&(p.ground||p.t-p.last<.065)){
-  p.vy=3.92;p.last=-1;p.buf=0;p.ground=false;p.duck=0;p.roll=0;p.action='leap';emit('jump')
+  if(board)board.flight={time:0,trick:board.next}
+  p.vy=board?4.05:3.92;p.last=-1;p.buf=0;p.ground=false;p.duck=0;p.roll=0;p.action='leap';emit('jump')
  }
  const pre=p.s
  p.s+=p.v*dt;p.x+=p.dx*dt
@@ -104,7 +118,13 @@ export function descend(p,k,dt,emit=()=>{}){
    if(p.crossing&&Math.abs(p.x-center(q,p.s))>1.45){p.clean=false;p.wide=.78}
    p.crossing=false
    p.ground=true;p.action=''
-   if(-p.vy>5){
+   if(board&&board.flight){
+    const {trick}=board.flight
+    const clean=Math.abs(p.dx)<3.6
+    if(clean)award(p,trick===1?'Kickflip':trick===-1?'Heelflip':trick===2?'Shove-it':'Ollie',trick?180:60)
+    else {board.chain=0;board.at=-10;p.v*=.81}
+    board.flight=null
+   }else if(-p.vy>5){
     if(k.slide){p.roll=.46;emit('roll')}
     else p.v*=.94
    }
@@ -116,7 +136,7 @@ export function descend(p,k,dt,emit=()=>{}){
   }
  }
  if(z>-.55&&p.s>r.c-.48){
-  if(r.kind==='v'&&p.y<r.base+.95)return fail('Missed the vault')
+  if(r.kind==='v'&&p.y<r.base+(board?.38:.95))return fail('Missed the vault')
   if(r.kind==='s'&&(!p.ground||!p.duck&&!p.roll))return fail('Caught the rug')
   if(r.kind==='g'&&Math.abs(p.x-r.target)>r.half-margin(p)*.58)return fail('Hit the gate')
  }

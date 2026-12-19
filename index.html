@@ -353,7 +353,7 @@ body:has(#chapter[open]) :is(#hud,#filmTag,#pause){visibility:hidden}
 <small>Marrakech &nbsp; / &nbsp; Time trials</small>
 <h3 id="tourName">Downhill</h3>
 <div id="races"></div>
-<div id="difficulty"><button id="classic5">Race</button><button id="strict5">Expert</button></div>
+<div id="difficulty"><button id="classic5">Race</button><button id="strict5">Expert</button><button id="skate5">Skate</button></div>
 <p id="challenge5"></p>
 <p id="control5"></p>
 <button id="runRace">Race</button>
@@ -366,7 +366,7 @@ body:has(#chapter[open]) :is(#hud,#filmTag,#pause){visibility:hidden}
 </dialog>
 
 <div id="captureFade" hidden></div>
-<dialog id="breakMenu"><h3>Paused</h3><p id="fingerGuide"></p><button id="backIn">Resume</button><button id="tryAgain">Retry</button><button id="findMap">City map</button><button id="findJobs">Side quests</button><button id="backHome">Main menu</button></dialog>
+<dialog id="breakMenu"><h3>Paused</h3><p id="fingerGuide"></p><button id="viewPause">First person</button><button id="backIn">Resume</button><button id="tryAgain">Retry</button><button id="findMap">City map</button><button id="findJobs">Side quests</button><button id="backHome">Main menu</button></dialog>
 <dialog id="chapter" aria-labelledby="actTitle"><small id="actNo"></small><h3 id="actTitle"></h3><b id="voice"></b><p id="line"></p><strong id="goal"></strong><button id="take">Start</button><button id="uncut" hidden>One take</button><button id="leaveFilm">Main menu</button></dialog>
 <div id="filmTag" hidden></div>
 <div id="veil" class="full"></div><div id="alarm" class="full"></div>
@@ -383,7 +383,7 @@ body:has(#chapter[open]) :is(#hud,#filmTag,#pause){visibility:hidden}
 <div id="place" class="caps"><svg aria-hidden="true" viewBox="0 0 36 24"><rect width="36" height="24" fill="#cc2336"/><path d="M18 5.5L21.8 17.3L11.8 10H24.2L14.2 17.3Z" fill="none" stroke="#004d35" stroke-width="1.4"/></svg>Marrakech, Morocco <span lang="ar" dir="rtl">مراكش</span></div>
 <h1 id="title">MEDINA</h1><h2 id="subtitle">ROOFTOP ESCAPE</h2>
 <p id="story">Explore six districts from street level to the rooftops, or outrun an armed pursuer and reach the turquoise door.</p>
-<div id="choices" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button id="downhill" disabled>Downhill trials</button><button id="filmStart" disabled>Story mode</button><button id="go" disabled>Loading…</button><button id="free" disabled>Open world</button><button id="practice" hidden>Practice</button><button id="jobs" disabled>Side quests</button><button id="home">Main menu</button></div><div class="caps" id="best"></div>
+<div id="choices" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button id="downhill" disabled>Downhill / Skate</button><button id="filmStart" disabled>Story mode</button><button id="go" disabled>Loading…</button><button id="free" disabled>Open world</button><button id="practice" hidden>Practice</button><button id="jobs" disabled>Side quests</button><button id="home">Main menu</button></div><div class="caps" id="best"></div>
 <div id="exploreKeys"><div><kbd>WASD</kbd> Move</div><div><kbd>Click</kbd> Look</div><div><kbd>Shift</kbd> Sprint</div><div><kbd>Space</kbd> Jump</div><div><kbd>E</kbd> Climb</div><div><kbd>M</kbd> City map</div><div><kbd>Esc</kbd> Pause</div></div>
 <div id="controls"><div><kbd>A</kbd><kbd>D</kbd> Steer</div><div><kbd>W</kbd> Sprint</div><div><kbd>Space</kbd> Jump / vault</div><div><kbd>S</kbd> Slide / roll</div><div><kbd>Q</kbd> Look back</div><div><kbd>R</kbd> Retry</div><div><kbd>Esc</kbd> Pause</div></div>
 </div>
@@ -418,7 +418,7 @@ body:has(#chapter[open]) :is(#hud,#filmTag,#pause){visibility:hidden}
 </dialog>
 <dialog id="settings"><button id="done">Done</button><h3>SETTINGS</h3>
 <div>Lighting <button id="day">Daylight</button></div>
-<div>Camera <button id="steady">Head bob</button></div>
+<div>Camera <button id="view">First person</button><button id="steady">Head bob</button></div>
 <div>Graphics <button id="quality">High</button></div>
 <div>Ziplines <button id="transit">Off</button></div><div>Audio <button id="audio">Sound on</button></div></dialog>
 <div id="prefs"><button id="help"><svg viewBox="0 0 24 24"><path d="M8 6h8q4 0 5 5l1.2 7q-1 4-4 1l-3-3H9l-3 3q-3 3-4-1l1-7q1-5 5-5Z"/><path d="M5 11h6M8 8v6M15 12h2M17 10h2"/></svg>How to play</button><button id="setup"><svg viewBox="0 0 24 24"><path d="M3 6h10m4 0h4M3 12h3m4 0h11M3 18h10m4 0h4"/><circle cx="15" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="15" cy="18" r="2"/></svg>Settings</button><button id="pause" aria-label="Pause" hidden>Ⅱ</button></div>

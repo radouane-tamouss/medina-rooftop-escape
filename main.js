@@ -1,3 +1,4 @@
+import {rider} from './follow.js'
 import {center as laneCenter,racer,descend} from './descent.js'
 import {raceWorld} from './world.js'
 import {tour} from './raceUI.js'
@@ -53,6 +54,13 @@ $('quality').onclick=()=>{high=!high&&filmOK;resize();ren.shadowMap.enabled=true
 }
 async function init(){
  const models=await load()
+ const follow=rider(models.runner)
+ let third=false,boardTrick=0
+ function setView(value){
+  third=value
+  $('view').textContent=$('viewPause').textContent=third?'Third person':'First person'
+ }
+ $('view').onclick=$('viewPause').onclick=()=>setView(!third)
  const backdrop=sky(sc),dome=sc.children.at(-1),arms=hands(cam,models.hands.getObjectByName('FreerunnerHand'),models.runner.getObjectByName('Sneakers')),{chase:pursuer,people:locals,shadow}=people(sc,models)
  
 city(sc)
@@ -61,8 +69,8 @@ indexCity();configure(nearby,ladders)
 const monuments=addMonuments(sc,models)
 function light(dusk){
  lightMix.value=+dusk
- sun.color.setHex(dusk?0xffd09c:0xffe7cd);sun.intensity=dusk?4.72:3.91
- ambient.color.setHex(dusk?0xb3d5ff:0xc1d9ff);ambient.intensity=dusk?1.73:1.69
+ sun.color.setHex(dusk?0xffd09c:0xffe7cd);sun.intensity=dusk?4.32:3.91
+ ambient.color.setHex(dusk?0xb3d5ff:0xc1d9ff);ambient.intensity=dusk?1.89:1.69
  ambient.groundColor.setHex(dusk?0xffbb87:0xffbf8b)
  sc.fog.color.setHex(dusk?0xeab48e:0xe0d0be);sc.fog.density=dusk?.0106:.0098
  $('day').textContent=dusk?'Sunset':'Daylight'
@@ -227,13 +235,16 @@ function switchScene(dest){
  display=dest;display.add(cam,dome,sun,sun.target,ambient,dust);lastShadow=-1000
 }
 function beginDescent(route,strict,stage){
- if(courseKey!==route.key){
+ const id=route.key+':'+route.skate
+ if(courseKey!==id){
   if(courseGroup){
    downhill.remove(courseGroup)
    courseGroup.traverse(o=>o.geometry?.dispose())
   }
-  courseKey=route.key;courseGroup=raceWorld(route);downhill.add(courseGroup)
+  courseKey=id;courseGroup=raceWorld(route);downhill.add(courseGroup)
  }
+ if(route.skate&&!race?.skate)setView(true)
+ boardTrick=0
  switchScene(downhill)
  first=false;free=drill=false;mode='end';keys={};race=route
  start()
@@ -422,6 +433,10 @@ addEventListener('keydown',e=>{
  if(citymap.open)return
  let c=e.code;if(c==='Space'||c.startsWith('Arrow'))e.preventDefault()
  if(e.repeat)return
+ if(c==='KeyH'){setView(!third);return}
+ if(p.board&&mode==='play'&&['KeyF','KeyB','KeyT'].includes(c)){
+  boardTrick=c==='KeyT'?2:c==='KeyB'?-1:1;tap=true;return
+ }
  if(c==='KeyR'&&race){circuits.retry();return}
  if(c==='KeyR'&&film){launch(marathon?0:film.i,false,marathon);return}
  if(c==='KeyG'&&mode==='play'&&free)feet=true
@@ -472,6 +487,7 @@ const touch=gestures({
  roam:()=>free&&!film,airborne:()=>!p.ground,
  look:(dx,dy)=>{heading+=dx;tilt=clamp(tilt-dy,-1.03,1.29)},
  jump:(swipe,angle)=>{
+  if(p.board&&swipe)boardTrick=angle||2
   if(!free&&!race&&swipe&&opening<=0&&!p.ride&&!p.grab){
    if(roofs[p.i].kind==='vault'&&p.s<roofs[p.i].c){
     if(!angle)kong=true
@@ -506,11 +522,14 @@ function physics(d){
  let k={dir,dash,style,watch:keys.KeyQ||touch.watch,precision:keys.KeyZ,kong,fast:mobile||keys.KeyW||keys.ArrowUp,duck:keys.KeyS||keys.ArrowDown||touch.brace>0,jump:tap}
  tap=kong=false;let last=p.duck
  if(race){
-  descend(p,{dir,jump:k.jump,slide:k.duck,brake:mobile?touch.brace>.54:k.duck},d,(a,v)=>{
+  descend(p,{dir,trick:boardTrick,jump:k.jump,slide:k.duck,brake:mobile?touch.brace>.54:k.duck},d,(a,v)=>{
+   if(p.board&&a==='step')return
+   if(a==='grind'){sound(1830,.43,.18,true);return}
    if(a==='seal'){sound(845,.17,.11);sound(1270,.22,.08,false,.05)}
    else if(a==='finish'){toneStart();sound(970,.44,.11,false,.2)}
    else event(a,v)
   })
+  boardTrick=0
   if(p.duck&&!last)sound(1750,.36,.17,true)
   phase+=p.ground?PI*p.v*d/2.09:1.4*d
   if(p.t>=p.trace.length/30)p.trace.push([Math.round(p.x*100),Math.round(p.y*100),Math.round(p.s*100)])
@@ -648,7 +667,7 @@ function draw(d){
  yaw=mix(yaw,look,1-Math.exp(-4*d))
  if(free)yaw=heading
  for(let m of cables)m.visible=free&&cablesEnabled;wave(clock)
- let bob=steady?0:Math.min(1,p.v*.19)*(1-.85*slide)
+ let bob=steady||p.board?0:Math.min(1,p.v*.19)*(1-.85*slide)
  let side=free?p.dx*cos(yaw)-p.ds*sin(yaw):p.dx
  lean=mix(lean,side,1-Math.exp(-8*d))
  zoom=mix(zoom,Math.min(p.v,12),1-Math.exp(-6*d))
@@ -761,10 +780,12 @@ function draw(d){
    $('captureFade').style.opacity=.3+.55*p.capture.lock+.15*p.capture.dark
    $('captureFade').style.setProperty('--shade',String(p.capture.dark*.59))
  }
+ const external=third&&!intro&&!screening&&!chapter.open&&!shot&&!opening&&back<.05
+ follow(display,p,cam,external,yaw,phase,lean,air,slide,tilt,jobs.coat)
  cam.updateProjectionMatrix()
- arms(p,phase,air,slide,intro||screening||chapter.open?1:back,jobs.coat)
+ arms(p,phase,air,slide,external||p.board||intro||screening||chapter.open?1:back,jobs.coat)
  if(!race){
- shadow(p.x,playing&&high?p.y:-60,p.s,phase,-yaw,true,p.v<.25,{air,duck:slide+bend,lean:lean*.025})
+ shadow(p.x,playing&&high&&!external?p.y:-60,p.s,phase,-yaw,true,p.v<.25,{air,duck:slide+bend,lean:lean*.025})
  let S=p.s-p.lead
  const idx=frames.findIndex(f=>f.s>S)
  let F=frames[idx]

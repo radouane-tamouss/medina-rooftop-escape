@@ -37,7 +37,7 @@ function reachFor(up,lo,wrist,target,weight,j){
  up.quaternion.slerp(q0,weight)
  lo.quaternion.slerp(q0.clone().invert().multiply(q1),weight)
 }
-function puppet(scene,source,tint,scale,enemy,shadow=false){
+export function puppet(scene,source,tint,scale,enemy,shadow=false){
  let root=clone(source),b={}
  root.scale.setScalar(scale);scene.add(root)
  root.traverse(o=>{
@@ -106,6 +106,18 @@ function puppet(scene,source,tint,scale,enemy,shadow=false){
     b.spine02.rotation.x+=.73*crouch+.22*jump
     b.spine02.rotation.z+=pose.lean
   }
+  if(pose?.coat!=null)root.traverse(o=>{
+   if(o.material?.name==='Denim')o.material.color.set(pose.coat)
+  })
+  root.rotation.x=pose?.pitch||0
+  root.rotation.y+=pose?.twist||0
+  const skate=pose?.board
+  if(skate){
+   root.rotation.y+=1.36
+   root.position.y=y+.78-.31*crouch-.1*jump
+   b.spine02.rotation.set(.26+.55*crouch,-.62,.18*skate.bank)
+   b.head.rotation.set(-.19,-.65,0)
+  }
   const hold=pose?.caught
   if(hold){
    const {turn,lock,reach,pull,strain}=hold
@@ -139,6 +151,14 @@ function puppet(scene,source,tint,scale,enemy,shadow=false){
    if(wave>0)up.rotateZ(-j*wave*.48)
    lo.quaternion.copy(upper).invert().multiply(rot(-bend-.16*swing-1.55*wave)).multiply(low)
    wrist.rotation.set(.12+.09*swing,0,wave*.35*Math.sin(t*9))
+   if(skate){
+    const bend=.34+.69*crouch+.22*jump
+    hip.rotation.set(-bend,0,j*.16)
+    knee.rotation.x=2*bend
+    foot.rotation.x=-bend
+    up.quaternion.copy(upper);up.rotateZ(j*(.55+.32*jump+.24*skate.bank*j))
+    lo.quaternion.copy(upper).invert().multiply(rot(-.42)).multiply(low)
+   }
    if(hold&&j<0){
     reachFor(up,lo,wrist,pose.target,hold.reach,j)
     wrist.rotation.set(.12-.43*hold.lock,-.23*hold.reach,.32*hold.lock)

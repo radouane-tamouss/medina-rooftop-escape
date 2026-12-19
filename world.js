@@ -1046,6 +1046,7 @@ function cinemaLane(){
 
 // Build one descent on demand. The circuit shares the city's materials,
 // but owns its geometry and never adds colliders to the open-world index.
+import {rail} from './carve.js'
 export function raceWorld(route){
  const oldScene=scene,oldSeed=seed,group=new T.Group()
  scene=group;seed=1787+route.id
@@ -1060,6 +1061,9 @@ export function raceWorld(route){
    const slab=(offset,Y,width,height,color,m)=>{
     const geo=cube.clone(),pos=geo.attributes.position
     for(let j=0;j<pos.count;j++)pos.setX(j,pos.getX(j)+(pos.getZ(j)>0?start:end)/width)
+    if(route.skate&&k){
+     for(let j=0;j<pos.count;j++)pos.setY(j,pos.getY(j)+Math.sign(pos.getZ(j))*r.step/(2*height))
+    }
     geo.computeVertexNormals()
     put(geo,offset,Y,s,width,height,hi-lo+.002,color,m)
     geo.dispose()
@@ -1069,7 +1073,7 @@ export function raceWorld(route){
    for(const j of [-1,1]){
     slab(j*(w/2-.106),h+.018,.208,.046,k%2?0x1e776c:0x115b57,'ceramic')
    }
-   if(k){
+   if(k&&!route.skate){
     box(start,h+.009,lo+.042,w-.44,.016,.079,k%2?0xd9be83:0x996039,'timber')
    }
   }
@@ -1079,7 +1083,15 @@ export function raceWorld(route){
   facade(r.x,r.y-3.22,a-.024,w,5.97,i%4)
   band(r.x,r.y-.26,a-.034,w,.39)
   const X=center(r,c)
-  if(r.kind==='v'){
+  if(route.skate){
+   const line=rail(r)
+   box(line.x,line.height-.036,(line.start+line.end)/2,.108,.072,line.end-line.start,0xffba43,'ceramic')
+   for(const s of [line.start+.16,line.end-.16])box(line.x,y+.13,s,.07,.26,.07,0x263039)
+  }
+  if(route.skate&&r.kind==='v'){
+   box(X,y+.18,c,w,.36,.36,0x175951,'ceramic')
+   band(X,y+.19,c-.19,w,.28)
+  }else if(r.kind==='v'){
    box(X,y+.44,c,w,.88,.36,0xde926a,'stucco')
    band(X,y+.57,c-.193,w,.35)
    parapet(X,y+.96,c,w)
@@ -1091,6 +1103,11 @@ export function raceWorld(route){
     band(u,y+.55,c-.38,l,.51)
     box(edge+j*.086,y+1.64,c,.18,3.28,.83,white,'plaster')
     vine(far-j*.34,y+3.87,c-.39,.68)
+   }
+   put(arch,x,y,c-.39,r.half/.77,1.19,1,0xffe6bb,'stucco')
+   for(let n=-8;n<=8;n++){
+    const a=n*.16
+    box(x+Math.sin(a)*r.half*1.22,y+1.7+1.71*Math.cos(a),c-.72,.16,.16,.08,glaze[(n+8)%5],'ceramic',0,0,-a)
    }
    box(X,y+3.7,c,w+1.42,.83,.81,0xf5c596,'earth')
    band(X,y+3.61,c-.423,w+1.3,.39)
