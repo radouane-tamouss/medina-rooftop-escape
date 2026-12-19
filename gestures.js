@@ -1,6 +1,7 @@
 // Finger travel is in CSS pixels. A stationary hold opens the pause menu.
 // Each pointer owns its gesture until release, so a second thumb can jump.
-export function gestures({chase,canPlay,roam,airborne,look,jump,menu}){
+import {flick} from './flick.js'
+export function gestures({skating,playTrick,chase,canPlay,roam,airborne,look,jump,menu}){
  const touches=new Map()
  const g={forward:0,side:0,brace:0,climb:false,started:false,release:0}
  const clamp=v=>Math.max(-1,Math.min(1,v))
@@ -8,6 +9,8 @@ export function gestures({chase,canPlay,roam,airborne,look,jump,menu}){
   const a=touches.get(id)
   if(!a)return
   clearTimeout(a.timer)
+  if(a.role==='deck')g.load=false
+  if(a.role==='ride'){g.forward=g.side=0}
   if(a.role==='move')g.forward=0
   if(a.role==='move'||a.role==='run'){g.side=0;g.release=0}
   touches.delete(id)
@@ -29,10 +32,10 @@ export function gestures({chase,canPlay,roam,airborne,look,jump,menu}){
  },true)
  addEventListener('pointerdown',e=>{
   gameplayPress=false
-  if(e.pointerType==='mouse'||!canPlay()||e.target.closest('dialog,button,a'))return
+  if((e.pointerType==='mouse'&&!skating())||!canPlay()||e.target.closest('dialog,button,a'))return
   gameplayPress=true;e.preventDefault()
   const id=e.pointerId,x=e.clientX,y=e.clientY
-  const a={x,y,X:x,Y:y,t:performance.now(),stamp:e.timeStamp,role:roam()?(x<innerWidth*.45?'move':'look'):'run'}
+  const a={x,y,X:x,Y:y,t:performance.now(),stamp:e.timeStamp,role:skating()?(e.pointerType==='mouse'||x>=innerWidth*.5?'deck':'ride'):roam()?(x<innerWidth*.45?'move':'look'):'run'}
   a.timer=setTimeout(()=>{
    if(!touches.has(id)||!canPlay()||a.moved)return
    stop(id);menu()
@@ -52,7 +55,15 @@ export function gestures({chase,canPlay,roam,airborne,look,jump,menu}){
   const dist=Math.hypot(dx,dy)
   if(dist>9){a.moved=true;clearTimeout(a.timer)}
   if(!a.moved||a.consumed)return
-  if(a.role==='move'){
+  if(a.role==='deck'&&a.loaded&&a.Y-a.y>29)a.at=performance.now()/1000
+  if(a.role==='deck'){
+   const name=flick(a,dx/56,dy/56,performance.now()/1000)
+   g.load=a.loaded
+   if(name){a.consumed=true;playTrick(name)}
+  }else if(a.role==='ride'){
+   g.side=clamp((dx-Math.sign(dx)*Math.min(8,Math.abs(dx)))/52)
+   g.forward=clamp(-dy/56)
+  }else if(a.role==='move'){
    const axis=v=>Math.abs(v)<9?0:clamp((v-9*Math.sign(v))/43)
    g.forward=axis(-dy);g.side=axis(dx)
   }else if(Math.abs(dy)>26&&Math.abs(dy)>1.35*Math.abs(dx)&&dt<275&&!a.steering){
@@ -74,6 +85,13 @@ export function gestures({chase,canPlay,roam,airborne,look,jump,menu}){
   if(!canPlay())return
   if(!a.moved&&e.timeStamp-a.stamp>=460)menu()
   else if(!a.moved)jump(false)
+  else if(a.role==='deck'&&!a.consumed){
+   const dx=e.clientX-a.x,dy=e.clientY-a.y
+   const name=flick(a,dx/56,dy/56,performance.now()/1000)
+   if(name)playTrick(name)
+   else if(dy< -25)jump(true,Math.abs(dx)>Math.abs(dy)*.32?Math.sign(dx):0)
+   else if(dy>25)g.brace=.79
+  }
   else if(a.role==='run'&&a.steering&&performance.now()-a.t<230){
     g.side=side;g.release=.16
   }

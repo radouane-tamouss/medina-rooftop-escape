@@ -1,3 +1,4 @@
+import {flick} from './flick.js'
 import {rollIn,skate,parkHeight,rails} from './skate.js'
 import {skateTerrace} from './world.js'
 import {soundtrack} from './score.js'
@@ -233,7 +234,9 @@ function dropPin(){
  marker={x:p.x,s:p.s,angle:p.angle,v:p.v}
  p.pinAt=p.t;toneStart()
 }
+let stick={}
 function session(reset=false){
+ stick={}
  if(!readyPark){skateTerrace(plaza,parkHeight,rails);readyPark=true}
  switchScene(plaza)
  if(!reset){setView(true);marker=null}
@@ -252,10 +255,19 @@ function session(reset=false){
 $('skate6').onclick=()=>session()
 $('pin6').onclick=()=>{dropPin();breakMenu.close()}
 function wheels(k,d){
- const boardTrick=trick||(k.jump?'ollie':'')
+ let pad
+ try{pad=navigator.getGamepads?.()?.[0]}catch{/* Embedded browsers may disable controllers. */}
+ const mapped=pad?.mapping==='standard'&&pad.axes.length>=4&&pad.buttons.length>=2
+ const axis=mapped?pad.axes[0]:0
+ const dir=k.dir||(Math.abs(axis)>.14?axis:0)
+ const stroke=mapped?flick(stick,pad.axes[2],pad.axes[3],p.t):''
+ const push=keys.KeyW||keys.ArrowUp||touch.forward>.3||(mapped&&pad.buttons[0].pressed)
+ const brake=k.duck||touch.forward<-.3||(mapped&&pad.buttons[1].pressed)
+ const load=touch.load||keys.ShiftLeft||keys.ShiftRight||(mapped&&stick.loaded)
+ const boardTrick=trick||stroke||(k.jump?'ollie':'')
  trick=''
- p.pushing=!!k.fast&&p.v<10
- skate(p,{dir:k.dir,brake:k.duck,push:k.fast,trick:boardTrick},d,a=>{
+ p.pushing=!!push&&!brake&&!load&&p.v<10
+ skate(p,{dir,brake,push,load,trick:boardTrick},d,a=>{
   if(a==='pop'){sound(161,.095,.32);sound(2160,.16,.17,true)}
   if(a==='landed'){
    sound(114,.16,.36);sound(1650,.18,.19,true)
@@ -271,6 +283,9 @@ function wheels(k,d){
  }
 }
 function skateHud(){
+ const balance=$('balance6')
+ balance.hidden=!p.rail
+ if(p.rail)balance.firstChild.style.left=(50+48*p.tilt)+'%'
  $('timer').textContent=p.score
  $('speed').textContent=Math.round(p.v*3.6)
  $('sector').textContent='Best  '+highScore
@@ -283,7 +298,7 @@ function skateHud(){
   $('comboN').hidden=p.chain<2;$('comboN').textContent='×'+p.chain
  }
  const cue=p.bail?'BAIL':p.rail?Math.abs(p.tilt)>.56?(p.tilt>0?'←  BALANCE':'BALANCE  →'):p.rail.id==='slide'?'BOARDSLIDE':'50-50 GRIND':
-  p.t-p.pinAt<1?'MARKER SET':p.t<3.1?(mobile?'SWIPE UP TO FLIP':'SPACE  OLLIE   ·   X  FLIP'):p.t<6.5&&!active?(mobile?'DRAG TO CARVE':'A / D  CARVE   ·   S  BRAKE'):''
+  p.charge>.12?'POP  '+Math.round(p.charge*100)+'%':p.t-p.pinAt<1?'MARKER SET':p.t<3.1?(mobile?'LEFT THUMB UP  ·  PUSH':'W  PUSH   ·   SPACE  OLLIE'):p.t<6.5&&!active?(mobile?'RIGHT THUMB  ↓ ↑  OLLIE':'DRAG  ↓ ↑  TO POP'):''
  $('hint').hidden=!cue;$('hint').firstChild.textContent=cue
 }
 function skateCam(d){
@@ -494,6 +509,7 @@ document.addEventListener('pointerlockchange',()=>{
 })
 $('home').onclick=()=>{
  if(skating||race?.skate)setView(false)
+ $('balance6').hidden=true
  skating=false;openingShot=0;$('fly6').hidden=true;$('hud').classList.remove('skate6');$('pace').firstChild.textContent='Speed · km/h'
  track?.(false,0)
  race=null;switchScene(sc);$('hud').classList.remove('racing');$('split5').hidden=true
@@ -585,19 +601,20 @@ function mobilePause(){
  const explore=free&&!film
  const running=touch.started
  touch.clear();touch.started=running
- keys={};tap=kong=useTask=false;acc=0
+ keys={};stick={};trick='';tap=kong=useTask=false;acc=0
  if(hiss)hiss.gain.setTargetAtTime(0,ac.currentTime,.06)
  $('findMap').hidden=$('findJobs').hidden=!explore
  $('fingerGuide').textContent=race?(mobile?'Drag to steer. Tap to jump or vault. Swipe down to brake and slide.':'Steer with A / D. Hold S to brake and slide. Space jumps or vaults.') :explore?'Drag on the left to move and on the right to look. Tap to jump or interact. Swipe down on the right to slide.':'Drag sideways to steer. Tap or swipe up to jump. Swipe down to slide or roll.'
  $('pin6').hidden=!skating
  $('pauseCam').textContent=third?'Third person':'First person'
  if(p.board)$('fingerGuide').textContent=mobile?'Drag to carve. Tap to ollie or grind. Swipe up or diagonally for tricks, down to slide.':'A / D carve. Space ollies or grinds. X / Z flip, F shoves. S slides.'
- if(skating)$('fingerGuide').textContent=mobile?'Drag to carve, tap to ollie, swipe up to flip, diagonally for other tricks or down to brake.':'A / D carve, W push, S brake, Space ollie. X kickflip, Z heelflip, F shove-it, T 360 flip, G grab, B spin. M pins a return point. R returns.'
+ if(skating)$('fingerGuide').textContent=mobile?'Left thumb steers, up pushes and down brakes. Right thumb pulls down then flicks up to ollie or diagonally to flip. Tap for a quick ollie.':'A / D carve, W push, S brake, Space ollie. X kickflip, Z heelflip, F shove-it, T 360 flip, G grab, B spin. M pins a return point. R returns.'
  $('tryAgain').textContent=skating?'Return to marker':film?'Retry mission':book.active>=0?'Retry quest':free?'Restart':'Retry'
  track?.(false,0);breakMenu.showModal()
 }
 const touch=gestures({
- chase:()=>!skating&&!free&&!race,canPlay:()=>mobile&&mode==='play'&&!screening&&!chapter.open&&!citymap.open&&!journal.open&&!breakMenu.open,
+ skating:()=>skating,playTrick:name=>{trick=name},
+ chase:()=>!skating&&!free&&!race,canPlay:()=>(mobile||skating)&&mode==='play'&&!screening&&!chapter.open&&!citymap.open&&!journal.open&&!breakMenu.open,
  roam:()=>free&&!film,airborne:()=>!p.ground,
  look:(dx,dy)=>{heading+=dx;tilt=clamp(tilt-dy,-1.03,1.29)},
  jump:(swipe,angle)=>{

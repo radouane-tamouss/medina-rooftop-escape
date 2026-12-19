@@ -18,7 +18,7 @@ export function rollIn(pin){
  const x=pin?.x??0,s=pin?.s??-28
  return Object.assign(run(),{x,s,y:parkHeight(x,s),v:pin?.v??5.5,angle:pin?.angle??0,
   carve:0,pitch:0,bank:0,score:0,chain:0,streak:0,record:0,bail:0,hit:0,
-  tilt:0,pump:0,queue:'',pin,tricks:new Set(),line:[],last:-1,dist:0})
+  charge:0,tilt:0,pump:0,queue:'',pin,tricks:new Set(),line:[],last:-1,dist:0})
 }
 function reward(p,id,emit,extra=0){
  const [name,value]=tricks[id],fresh=p.lastTrick!==id
@@ -37,13 +37,18 @@ export function skate(p,k,dt,emit=()=>{}){
   return
  }
  const crash=()=>{
-  p.chain=0;p.tilt=0;p.buf=0;p.bail=.93;p.v=0;p.rail=p.airTrick=null;p.ground=true;p.hit=.43;p.vy=0;p.y=parkHeight(p.x,p.s);p.queue=''
+  p.chain=0;p.charge=0;p.tilt=0;p.buf=0;p.bail=.93;p.v=0;p.rail=p.airTrick=null;p.ground=true;p.hit=.43;p.vy=0;p.y=parkHeight(p.x,p.s);p.queue=''
   emit('crash')
  }
+ const loading=k.load&&(p.ground||p.rail)
+ if(loading)p.charge=Math.min(1,p.charge+dt*2.1)
+ else if(!k.trick)p.charge=Math.max(0,p.charge-dt*6)
  if(k.trick){p.queue=k.trick;p.buf=.15}
  else p.buf=Math.max(0,p.buf-dt)
  const pop=(name,lift)=>{
-  p.airTrick={name,t:0,from:p.y,peak:p.y}
+  p.airTrick={name,t:0,start:0,from:p.y,peak:p.y}
+  if(name!=='air')lift+=p.charge*1.04
+  p.charge=0
   p.rail=null;p.tilt=0;p.ground=false;p.buf=0;p.vy=lift;p.queue=''
   emit('pop')
  }
@@ -55,7 +60,7 @@ export function skate(p,k,dt,emit=()=>{}){
   if(abs(p.tilt)>1.02){crash();return}
   if(p.buf||p.s<a.r.a||p.s>a.r.b){
    reward(p,a.id,emit,Math.floor(abs(p.s-a.start)*38))
-   pop(p.buf?p.queue:'ollie',p.buf?3.65:1.04)
+   pop(p.buf?p.queue:'drop',p.buf?3.65:1.04)
   }
   return
  }
@@ -68,7 +73,11 @@ export function skate(p,k,dt,emit=()=>{}){
  const grade=gx*sin(p.angle)+gs*cos(p.angle)
  if(p.ground){
   p.angle+=p.carve*dt*(slow?2.94:clamp(2.5-.075*p.v,1.37,2.42))
-  p.v=clamp(p.v+dt*((slow?-10:k.push?5.4:1.85)-.032*p.v*p.v-9.81*grade),0,14.8)
+  // A push adds work at low speed. Unpowered wheels coast with rolling
+  // resistance, drag and scrub proportional to the load on the trucks.
+  const resistance=.23+.008*p.v*p.v+.013*p.v*p.v*p.carve*p.carve
+  const drive=slow?-10:k.push?Math.max(0,5.4-.032*p.v*p.v): -resistance
+  p.v=clamp(p.v+dt*(drive-9.81*grade),0,14.8)
   p.pitch=Math.atan(grade)
   p.bank=Math.atan(gx*cos(p.angle)-gs*sin(p.angle))
   p.pump=slow?1:Math.max(0,p.pump-4*dt)
@@ -96,12 +105,16 @@ export function skate(p,k,dt,emit=()=>{}){
   const a=p.airTrick,prev=p.y
   a.t+=dt;p.vy-=9.81*dt;p.y+=p.vy*dt;a.peak=Math.max(a.peak,p.y)
   if(k.trick&&a.t>.07&&a.t<.27&&['air','ollie'].includes(a.name)){
-   a.name=k.trick;p.buf=0
+   a.name=k.trick;a.start=a.t;p.buf=0
   }
+  // A late flick starts its own rotation clock. Both trucks must have
+  // returned under the feet before a landing or a grind can count.
+  const ready=['air','drop','ollie'].includes(a.name)||a.t-a.start>=.54
   for(const r of rails){
    if(p.s<r.a||p.s>r.b||abs(p.x-r.x)>.47||abs(p.dx)>3.3||p.v<3)continue
    if(prev>=r.h&&p.y<=r.h){
-    if(a.name!=='air')reward(p,a.name,emit)
+    if(!ready){crash();return}
+    if(a.name!=='air'&&a.name!=='drop')reward(p,a.name,emit)
     const sign=Math.sign(p.ds)
     p.rail={r,sign,id:k.brake?'slide':'grind',start:p.s,drift:sign*(r.x>0?1:-1)}
     p.airTrick=null;p.angle=sign===1?0:PI;p.y=r.h;p.tilt=p.vy=p.carve=0
@@ -109,9 +122,9 @@ export function skate(p,k,dt,emit=()=>{}){
    }
   }
   if(p.y<=floor&&p.vy<1.2){
-   if((a.name!=='air'&&a.name!=='ollie'&&a.t<.48)||p.vy< -9.8){crash();return}
+   if(!ready||p.vy< -9.8){crash();return}
    p.airTrick=null;p.y=floor;p.ground=true;p.vy=0;p.pump=.95
-   reward(p,a.name,emit,Math.round(36*(a.peak-a.from)))
+   if(a.name!=='drop')reward(p,a.name,emit,Math.round(36*(a.peak-a.from)))
   }
  }
 }

@@ -61,7 +61,7 @@ export function makeRider(model){
   up:b['upperarm01'+k],lo:b['lowerarm01'+k],hand:b['wrist'+k]
  }))
  function pose(p,first){
-  const a=p.airTrick,t=a?clamp(a.t/.64,0,1):0
+  const a=p.airTrick,t=a?clamp((a.t-(a.start||0))/.64,0,1):0
   const flip=ease((t-.12)/.71),float=sin(t*PI),id=a?.name
   const turn=id==='spin'?flip*2*PI:p.rail?.id==='slide'?PI/2:0
   const spin=(id==='shove'?PI:id==='tre'?PI*2:0)*flip
@@ -72,7 +72,7 @@ export function makeRider(model){
   board.position.set(-bail*.85,.109+.21*float,0)
   board.rotation.set(.29*sin(t*PI*2),spin+turn,roll+bail*PI,'YXZ')
   body.visible=!first
-  const crouch=.145*p.pump+.16*float+.12*Number(id==='grab')+.07*Math.abs(p.carve)
+  const crouch=.20*(p.charge||0)+.145*p.pump+.16*float+.12*Number(id==='grab')+.07*Math.abs(p.carve)
   body.position.set(.035+bail*.26,.788-crouch+.11*float-.53*bail,.025)
   body.rotation.set(.08+bail*1.19,PI/2+turn,-.08-p.carve*.08,'YXZ')
   b.spine02.rotation.set(.24+crouch*1.36,.69,.046+p.tilt*.28)
